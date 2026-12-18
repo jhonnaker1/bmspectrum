@@ -20,7 +20,7 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/app.js: without
 // the Profiles and Update pages.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Entry point: wires the modules together and switches between views.
 //

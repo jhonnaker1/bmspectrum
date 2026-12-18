@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The pop-up menu behind each file row's "Actions" button. There is one
 // shared menu element on <body>, positioned from the button, rather than a

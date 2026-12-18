@@ -18,12 +18,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
-# Prints the BMCoco version: the semantic version from the VERSION file
+# Prints the BMSpectrum version: the semantic version from the VERSION file
 # and the git commit, for example "1.0.0 (288b2f4)".
 #   --semver  only the semantic version
-#   --git     only the git commit, with "-dirty" if BMCoco's own files
+#   --git     only the git commit, with "-dirty" if BMSpectrum's own files
 #             have uncommitted changes. Changes inside the submodules
 #             (make_all.sh patches Circle) don't count.
 #

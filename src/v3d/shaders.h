@@ -17,15 +17,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The compiled GPU shader programs (tools/v3dshader): the generated
 // headers, shader_*.h for V3D 4.2 or shader71_*.h for V3D 7.1, each
 // included once, in shaders.cpp.
 //
 
-#ifndef BMCOCO_V3D_SHADERS_H_
-#define BMCOCO_V3D_SHADERS_H_
+#ifndef BMSPECTRUM_V3D_SHADERS_H_
+#define BMSPECTRUM_V3D_SHADERS_H_
 
 #include "shader.h"
 

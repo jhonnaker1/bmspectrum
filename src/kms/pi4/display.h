@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Sources:
 //  - Circle, include/circle/memory.h: HEAP_DMA30, memory below 1 GB that
@@ -32,12 +32,12 @@
 //
 // The direct display driver's picture: two 32-bit pixel buffers in the
 // ARM's memory, shown in turn as one HVS plane, scaled to its place on the
-// screen by the HVS (hvs.h). BMCoco draws a frame into the buffer not
+// screen by the HVS (hvs.h). BMSpectrum draws a frame into the buffer not
 // on screen, then flips.
 //
 
-#ifndef BMCOCO_KMS_PI4_DISPLAY_H_
-#define BMCOCO_KMS_PI4_DISPLAY_H_
+#ifndef BMSPECTRUM_KMS_PI4_DISPLAY_H_
+#define BMSPECTRUM_KMS_PI4_DISPLAY_H_
 
 #include "hvs.h"
 #include "modeset.h"

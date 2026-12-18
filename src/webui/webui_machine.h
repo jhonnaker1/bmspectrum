@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // What the web UI can do on the machine this build emulates: the machine
 // running, the file types Autostart accepts, and the emulator's settings

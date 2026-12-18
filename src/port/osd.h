@@ -1,16 +1,16 @@
 /*
- * osd.h - BMCoco's on-screen display: menus, file browser, text entry.
+ * osd.h - BMSpectrum's on-screen display: menus, file browser, text entry.
  *
- * XRoar's own menus belong to its GTK, Windows and Mac front ends, so BMCoco
+ * Fuse's own menus belong to its GTK, SDL and other front ends, so BMSpectrum
  * draws its own, straight into the emulator's frame buffer, in the style of
- * a CoCo text screen. While the display is open the emulation is paused.
+ * a Spectrum's screen. While the display is open the emulation is paused.
  *
- * This file is part of BMCoco, a bare metal Tandy Color Computer emulator for
+ * This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for
  * the Raspberry Pi. See LICENSE for licensing details.
  */
 
-#ifndef BMCOCO_OSD_H_
-#define BMCOCO_OSD_H_
+#ifndef BMSPECTRUM_OSD_H_
+#define BMSPECTRUM_OSD_H_
 
 #include <stddef.h>
 #include <stdint.h>
@@ -79,7 +79,7 @@ int osd_edit(const char *title, char *text, size_t size, int secret);
    drawing or osd_close(). */
 void osd_message(const char *text, int wait);
 
-/* The screen shown while XRoar starts: BMCoco's name, the VDG's colours,
+/* The screen shown while Fuse starts: BMSpectrum's name, the rainbow,
    VERSION and STATUS. */
 void osd_splash(const char *version, const char *status);
 /* A page of text (lines separated by \n), until a key is pressed. */
@@ -104,4 +104,4 @@ void osd_overlay_portrait(int on);
 void osd_draw_disk_status(uint16_t *fb, int pitch_px, int w, int h,
                           const char *text, int light, int error);
 
-#endif /* BMCOCO_OSD_H_ */
+#endif /* BMSPECTRUM_OSD_H_ */

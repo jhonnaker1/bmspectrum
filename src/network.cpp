@@ -19,7 +19,7 @@
 // start the web UI and network time. The TCP receive window per network
 // is from BMC64's viceapp.cpp.
 //
-// Modified for BMCoco: the Becker port's connections (host_tcp_*), on
+// Modified for BMSpectrum: the Becker port's connections (host_tcp_*), on
 // Circle's own sockets.
 //
 
@@ -52,7 +52,7 @@
 #include "host.h"
 
 static const char FromNetwork[] = "network";
-#define HOSTNAME "bmcoco"
+#define HOSTNAME "bmspectrum"
 #define FIRMWARE_PATH "SD:/firmware/"
 #define WPA_CONFIG "SD:/wpa_supplicant.conf"
 // TCP receive window, in segments. A larger window nearly doubles web UI

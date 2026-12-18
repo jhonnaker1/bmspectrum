@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+#
+# make_spectrum_tests.py OUTDIR ROM48
+#
+# Makes the Spectrum files run_tests.sh loads, all of them BMSpectrum's
+# own (no one else's software is needed to test):
+#
+#   test.tap, test.tzx   a BASIC program, 10 PRINT "TAPE OK", saved to run
+#                        from line 10, as a .tap and as a .tzx
+#   test.sna, test.z80,  48K snapshots of a machine code loop with
+#   test.sp, test.szx    "SNA OK", "Z80 OK", "SP OK" or "SZX OK" on the
+#                        screen (drawn with the ROM's own characters, from
+#                        ROM48); the .szx's memory is compressed (zlib)
+#   test.zip             a .z80 snapshot in a .zip archive, as zipped.z80,
+#                        with its screen saying "ZIP OK" (libspectrum knows
+#                        what is in an archive by its contents, so not a
+#                        .sna or .sp: they have no header)
+#   test.tap.gz          test.tap, compressed with gzip
+#
+# This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for the
+# Raspberry Pi. See LICENSE for licensing details.
+#
+
+import gzip
+import io
+import os
+import struct
+import sys
+import zipfile
+import zlib
+
+
+def checksum(data):
+    x = 0
+    for b in data:
+        x ^= b
+    return x
+
+
+def tap_block(flag, data):
+    """A block as a .tap has it: length, flag, data, checksum."""
+    body = bytes([flag]) + data
+    body += bytes([checksum(body)])
+    return struct.pack('<H', len(body)) + body
+
+
+def basic_program():
+    """10 PRINT "TAPE OK" """
+    line = bytes([0xf5]) + b'"TAPE OK"' + b'\r'      # PRINT is token 0xF5
+    return struct.pack('>H', 10) + struct.pack('<H', len(line)) + line
+
+
+def tape_blocks():
+    program = basic_program()
+    header = (bytes([0]) + b'bmtest'.ljust(10) + struct.pack('<H', len(program))
+              + struct.pack('<H', 10) + struct.pack('<H', len(program)))
+    return [(0x00, header), (0xff, program)]
+
+
+def write_tap(path):
+    with open(path, 'wb') as f:
+        for flag, data in tape_blocks():
+            f.write(tap_block(flag, data))
+
+
+def write_tzx(path):
+    out = b'ZXTape!\x1a' + bytes([1, 20])
+    for flag, data in tape_blocks():
+        block = tap_block(flag, data)[2:]
+        # Standard speed data block: a second's pause after it.
+        out += bytes([0x10]) + struct.pack('<HH', 1000, len(block)) + block
+    with open(path, 'wb') as f:
+        f.write(out)
+
+
+def screen_with_text(rom, text):
+    """48K of RAM from 0x4000: TEXT at the top left of the screen, black on
+    white, and DI; JR $ at 0x8000 with its address on a stack at 0xFF00."""
+    ram = bytearray(49152)
+    for col, ch in enumerate(text):
+        glyph = rom[0x3d00 + (ord(ch) - 0x20) * 8:][:8]
+        for line in range(8):
+            ram[(line << 8) | col] = glyph[line]      # row 0: 0x4000 + line*256
+    for i in range(768):
+        ram[0x1800 + i] = 0x38                           # attributes: white paper
+    ram[0x8000 - 0x4000:0x8000 - 0x4000 + 3] = bytes([0xf3, 0x18, 0xfe])
+    ram[0xff00 - 0x4000:0xff00 - 0x4000 + 2] = struct.pack('<H', 0x8000)
+    return ram
+
+
+def write_sna(path, rom):
+    ram = screen_with_text(rom, 'SNA OK')
+    header = bytes([0x3f]) + bytes(8) + bytes(10) + bytes([0, 0]) + bytes(2) \
+        + struct.pack('<H', 0xff00) + bytes([1, 7])
+    assert len(header) == 27
+    with open(path, 'wb') as f:
+        f.write(header + ram)
+
+
+def z80_bytes(rom, text):
+    ram = screen_with_text(rom, text)
+    header = bytearray(30)
+    struct.pack_into('<H', header, 6, 0x8001)        # PC: at the JR $
+    struct.pack_into('<H', header, 8, 0xff00)        # SP
+    header[10] = 0x3f                                # I
+    header[12] = 7 << 1                              # border white, not compressed
+    header[29] = 1                                   # IM 1
+    return bytes(header) + ram
+
+
+def write_z80(path, rom):
+    with open(path, 'wb') as f:
+        f.write(z80_bytes(rom, 'Z80 OK'))
+
+
+def write_sp(path, rom):
+    """A .sp snapshot: 49152 bytes from 0x4000, running at the JR $."""
+    ram = screen_with_text(rom, 'SP OK')
+    header = b'SP' + struct.pack('<HH', len(ram), 0x4000) + bytes(20) \
+        + bytes([0, 0x3f]) + struct.pack('<HH', 0xff00, 0x8001) + bytes(2) \
+        + bytes([7, 0]) + struct.pack('<H', 0)       # border white, DI, IM 1
+    assert len(header) == 38
+    with open(path, 'wb') as f:
+        f.write(header + ram)
+
+
+def write_szx(path, rom):
+    """A 48K .szx (ZX-State 1.4) with its RAM pages compressed."""
+    ram = screen_with_text(rom, 'SZX OK')
+
+    def chunk(name, data):
+        return name + struct.pack('<I', len(data)) + data
+
+    z80r = struct.pack('<8H', 0, 0, 0, 0, 0, 0, 0, 0)            # AF..HL'
+    z80r += struct.pack('<4H', 0, 0, 0xff00, 0x8001)             # IX IY SP PC
+    z80r += bytes([0x3f, 0, 0, 0, 1])                            # I R IFF1 IFF2 IM
+    z80r += struct.pack('<IBBH', 0, 0, 0, 0)                     # cycles, hold, flags, MEMPTR
+    assert len(z80r) == 37
+    spcr = bytes([7, 0, 0, 7]) + bytes(4)                        # border white
+    out = b'ZXST' + bytes([1, 4, 1, 0]) + chunk(b'Z80R', z80r) + chunk(b'SPCR', spcr)
+    for page, base in ((5, 0x4000), (2, 0x8000), (0, 0xc000)):
+        data = zlib.compress(bytes(ram[base - 0x4000:base]), 9)
+        out += chunk(b'RAMP', struct.pack('<HB', 1, page) + data)
+    with open(path, 'wb') as f:
+        f.write(out)
+
+
+def write_zip(path, rom):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('zipped.z80', z80_bytes(rom, 'ZIP OK'))
+
+
+def write_tap_gz(path, tap_path):
+    with open(tap_path, 'rb') as f, open(path, 'wb') as out:
+        out.write(gzip.compress(f.read(), mtime=0))
+
+
+def main():
+    out, rom_path = sys.argv[1], sys.argv[2]
+    rom = open(rom_path, 'rb').read()
+    os.makedirs(out, exist_ok=True)
+    write_tap(os.path.join(out, 'test.tap'))
+    write_tzx(os.path.join(out, 'test.tzx'))
+    write_sna(os.path.join(out, 'test.sna'), rom)
+    write_z80(os.path.join(out, 'test.z80'), rom)
+    write_sp(os.path.join(out, 'test.sp'), rom)
+    write_szx(os.path.join(out, 'test.szx'), rom)
+    write_zip(os.path.join(out, 'test.zip'), rom)
+    write_tap_gz(os.path.join(out, 'test.tap.gz'), os.path.join(out, 'test.tap'))
+
+
+if __name__ == '__main__':
+    main()

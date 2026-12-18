@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The steps and their order follow the behaviour of the Linux vc4 display
 // driver.
@@ -25,13 +25,13 @@
 // The Pi 5's direct display driver's mode setting: re-times the HDMI port
 // in use to another mode of the same size, through its pixel valve (0 or
 // 1), the HDMI encoder and its PHY, with the HVS channel restarted to
-// match. Only modes BMCoco knows (src/kms/common/modes.h) are switched
+// match. Only modes BMSpectrum knows (src/kms/common/modes.h) are switched
 // between, starting from a mode it recognises; if a step doesn't complete,
 // the old mode is put back.
 //
 
-#ifndef BMCOCO_KMS_PI5_MODESET_H_
-#define BMCOCO_KMS_PI5_MODESET_H_
+#ifndef BMSPECTRUM_KMS_PI5_MODESET_H_
+#define BMSPECTRUM_KMS_PI5_MODESET_H_
 
 #include "hvs.h"
 #include "../common/modes.h"
@@ -48,7 +48,7 @@ public:
   // before anything else.
   void SetPort(unsigned port);
 
-  // The mode the port is running, if it is one BMCoco knows (with its
+  // The mode the port is running, if it is one BMSpectrum knows (with its
   // nominal pixel clock, or the last one set here).
   bool Current(Timing *timing);
 

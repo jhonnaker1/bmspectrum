@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See modes.h.
 //
@@ -30,7 +30,7 @@ namespace kms {
 
 namespace {
 
-// CTA-861 modes BMCoco switches between: 720p and 1080p, at 60 and
+// CTA-861 modes BMSpectrum switches between: 720p and 1080p, at 60 and
 // 50 Hz.
 const Timing Modes[] = {
     {4, 74250000, 1280, 110, 40, 220, 720, 5, 5, 20, true, true},

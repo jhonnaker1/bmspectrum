@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The buffers are in the ARM's memory when the HVS reads the firmware's
 // framebuffer at its ARM address; otherwise they are carved out of the
@@ -35,12 +35,12 @@
 //
 // The Pi 5's direct display driver's picture: two 32-bit pixel buffers,
 // shown in turn as one HVS plane, scaled to its place on the screen by the
-// BCM2712's HVS (hvs.h). BMCoco draws a frame into the buffer not on
+// BCM2712's HVS (hvs.h). BMSpectrum draws a frame into the buffer not on
 // screen, then flips. The same interface as the Pi 4's (src/kms/pi4/).
 //
 
-#ifndef BMCOCO_KMS_PI5_DISPLAY_H_
-#define BMCOCO_KMS_PI5_DISPLAY_H_
+#ifndef BMSPECTRUM_KMS_PI5_DISPLAY_H_
+#define BMSPECTRUM_KMS_PI5_DISPLAY_H_
 
 #include "hvs.h"
 #include "modeset.h"

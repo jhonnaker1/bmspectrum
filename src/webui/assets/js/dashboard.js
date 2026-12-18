@@ -21,7 +21,7 @@
 // BMA800XL's name and version, without profiles; a storage bar for each
 // USB stick.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
 // storage meters, and the reboot / shut down / hard reset / disable-web-UI
@@ -132,13 +132,13 @@ async function pollStatus() {
     $("i-model").textContent = s.model || "—";
     $("i-net").textContent = s.net_text || ("status " + s.net_status);
     $("i-ver").textContent = s.version
-      ? "BMCoco " + s.version + (s.git ? " (" + s.git + ")" : "") : "—";
+      ? "BMSpectrum " + s.version + (s.git ? " (" + s.git + ")" : "") : "—";
     $("i-uptime").textContent = fmtUptime(s.uptime_secs);
 
     if (rebooting) {
       rebooting = false;
       $("action-msg").className = "msg";
-      $("action-msg").textContent = "BMCoco is back online.";
+      $("action-msg").textContent = "BMSpectrum is back online.";
       $("qa-reboot").disabled = false;
       $("nav-reboot").disabled = false;
     }
@@ -209,20 +209,20 @@ export async function rebootNow() {
   } catch (e) {
     /* the connection usually drops as it reboots; that is expected */
   }
-  $("action-msg").textContent = "BMCoco is rebooting. This page will reconnect automatically.";
+  $("action-msg").textContent = "BMSpectrum is rebooting. This page will reconnect automatically.";
   scheduleStatus(POLL_FAIL_MS);
 }
 
 async function doReboot() {
-  if (!confirm("Reboot BMCoco now? Any unsaved emulator state will be lost.")) return;
+  if (!confirm("Reboot BMSpectrum now? Any unsaved emulator state will be lost.")) return;
   await rebootNow();
 }
 
 async function doShutdown() {
   if (!confirm(
-    "Shut down BMCoco now?\n\n" +
+    "Shut down BMSpectrum now?\n\n" +
     "Disk images are saved first. Any other unsaved emulator state is lost, " +
-    "and BMCoco stays off until its power is switched off and on again.")) return;
+    "and BMSpectrum stays off until its power is switched off and on again.")) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;
   }
@@ -246,7 +246,7 @@ async function doShutdown() {
   pollTimer = null;
   setConn(false, "Off");
   $("action-msg").textContent =
-    "BMCoco is shutting down. Once its screen goes blank it is safe to " +
+    "BMSpectrum is shutting down. Once its screen goes blank it is safe to " +
     "remove power. Reload this page after switching it on again.";
 }
 

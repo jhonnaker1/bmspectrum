@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Modified for BMCoco.
+ * Modified for BMSpectrum.
  *
  * host.h - services the Circle kernel provides to the emulator.
  *
@@ -24,8 +24,8 @@
  * are implemented in src/kernel.cpp.
  */
 
-#ifndef BMCOCO_HOST_H_
-#define BMCOCO_HOST_H_
+#ifndef BMSPECTRUM_HOST_H_
+#define BMSPECTRUM_HOST_H_
 
 #include <stdint.h>
 
@@ -39,7 +39,7 @@ const char *host_option(const char *name, const char *default_value);
 int host_option_int(const char *name, int default_value);
 double host_option_double(const char *name, double default_value);
 /* Changes a setting, which then wins over cmdline.txt; host_options_save()
-   writes the settings to bmcoco.cfg on the SD card. Both return 0 on
+   writes the settings to bmspectrum.cfg on the SD card. Both return 0 on
    failure. */
 int host_option_set(const char *name, const char *value);
 int host_options_save(void);
@@ -201,7 +201,7 @@ void host_log(const char *message);
 /* Where the log goes (enable_logging=off|uart|file). */
 #define HOST_LOG_OFF  0
 #define HOST_LOG_UART 1  /* serial port, GPIO14/15 at 115200 */
-#define HOST_LOG_FILE 2  /* serial port and /bmcoco.log on the SD card */
+#define HOST_LOG_FILE 2  /* serial port and /bmspectrum.log on the SD card */
 int host_log_destination(void);
 /* Changes it at once. Returns 0 if the log file cannot be opened. */
 int host_set_log_destination(int destination);
@@ -210,4 +210,4 @@ int host_set_log_destination(int destination);
 }
 #endif
 
-#endif /* BMCOCO_HOST_H_ */
+#endif /* BMSPECTRUM_HOST_H_ */

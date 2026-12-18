@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Small HTTP/1.1 response helpers shared by the web UI request handlers:
 // fixed-length responses, a chunked-transfer response builder, and query

@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Tests the shared Pi 4/5 ARM smooth scaling and CRT shader (src/av/scaler.*)
 // on the PC:
@@ -30,7 +30,7 @@
 //
 //   tools/pi4scaler/run_tests.sh
 //
-// BMCoco's source is RGB565 (BMA800XL's is 8-bit indexed): the test card is
+// BMSpectrum's source is RGB565 (BMA800XL's is 8-bit indexed): the test card is
 // drawn with BMA800XL's palette and converted, so the checks are the same.
 //
 
@@ -43,7 +43,7 @@
 #include <string.h>
 #include <vector>
 
-// BMCoco's frame buffer (src/port/platform.c) and XRoar's usual picture.
+// BMSpectrum's frame buffer (src/port/platform.c) and XRoar's usual picture.
 static const int SrcW = 736, SrcH = 288;
 static const int ViewX = 0, ViewY = 0, ViewW = 640, ViewH = 240;
 

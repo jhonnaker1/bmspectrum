@@ -20,9 +20,9 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/machine.js: the
 // Atari 800XL, without profiles and the BASIC editor.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
-// The machine BMCoco is running and what the web UI can do on it, from the
+// The machine BMSpectrum is running and what the web UI can do on it, from the
 // "machine" and "caps" of /api/status (webui_machine.cpp on the device).
 //
 

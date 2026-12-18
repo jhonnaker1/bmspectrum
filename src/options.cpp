@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 
 #include "options.h"
@@ -174,7 +174,7 @@ bool Options::SaveSettings(void) {
   if (f_open(&file, m_SettingsPath, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
     return false;
   }
-  f_puts("# BMCoco settings, written by its menu (F1).\r\n"
+  f_puts("# BMSpectrum settings, written by its menu (F1).\r\n"
          "# These win over the same options in cmdline.txt.\r\n", &file);
   for (int i = 0; i < m_nSettings; i++) {
     f_printf(&file, "%s=%s\r\n", m_SettingName[i], m_SettingValue[i]);

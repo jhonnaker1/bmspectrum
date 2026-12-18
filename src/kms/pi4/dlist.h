@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Builds HVS display list entries: one RGB plane from memory, placed and
 // scaled on the screen.
@@ -25,8 +25,8 @@
 // Pure computation, so tools/pi4kms can test it on a PC.
 //
 
-#ifndef BMCOCO_KMS_PI4_DLIST_H_
-#define BMCOCO_KMS_PI4_DLIST_H_
+#ifndef BMSPECTRUM_KMS_PI4_DLIST_H_
+#define BMSPECTRUM_KMS_PI4_DLIST_H_
 
 #include <stdint.h>
 

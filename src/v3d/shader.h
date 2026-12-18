@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Compiled GPU shaders, as written by tools/v3dshader: QPU code, the list
 // of uniforms the code reads, and the facts about each shader that the
@@ -27,8 +27,8 @@
 // v3d_compiler.h (Copyright (C) 2016 Broadcom, MIT licence).
 //
 
-#ifndef BMCOCO_V3D_SHADER_H_
-#define BMCOCO_V3D_SHADER_H_
+#ifndef BMSPECTRUM_V3D_SHADER_H_
+#define BMSPECTRUM_V3D_SHADER_H_
 
 #include <stdint.h>
 

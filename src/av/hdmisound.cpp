@@ -18,7 +18,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See hdmisound.h: Circle's HDMI sound driver (R. Stange, GPL 3), for
 // either HDMI port of the Pi 4 or 5.

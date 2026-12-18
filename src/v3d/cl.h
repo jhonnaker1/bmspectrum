@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Packet codes, field positions and values from Mesa,
 // src/broadcom/cle/v3d_packet.xml (Copyright (C) 2016 Broadcom, MIT
@@ -29,11 +29,11 @@
 // Writes control list packets (an opcode byte, then the packet's fields at
 // their bit positions, little endian) and the records they point to, for
 // V3D 4.2 (the Pi 4) or V3D 7.1 (the Pi 5). Only the packets and records
-// BMCoco uses.
+// BMSpectrum uses.
 //
 
-#ifndef BMCOCO_V3D_CL_H_
-#define BMCOCO_V3D_CL_H_
+#ifndef BMSPECTRUM_V3D_CL_H_
+#define BMSPECTRUM_V3D_CL_H_
 
 #include "shader.h"
 

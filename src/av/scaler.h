@@ -24,7 +24,7 @@
 //     Software Foundation; either version 2 of the License, or (at your option)
 //     any later version.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Smooth scaling and the CRT shader for the Pi 4 and Pi 5, done by the ARM cores.
 //
@@ -51,7 +51,7 @@
 //    texture2DBL(), its bilinear sampling, used when BMC64 defines
 //    BILINEAR_INTERPOLATION (smooth on).
 //  - BMC64, src/kernel.cpp in this repository (CKernel::VideoInit): the
-//    parameters BMCoco uses on the Pi 3 (curvature 0.10 x 0.15, no mask,
+//    parameters BMSpectrum uses on the Pi 3 (curvature 0.10 x 0.15, no mask,
 //    gamma and fake gamma, scan lines, multisample, scan line weight 6.0,
 //    gap brightness 0.12, bloom 1.5, not SHARPER) and src/fbl.cpp: the
 //    texture is sampled GL_NEAREST, the shader draws the whole destination
@@ -81,8 +81,8 @@
 //    smooth on, where four pixels are mixed).
 //
 
-#ifndef BMCOCO_AV_SCALER_H_
-#define BMCOCO_AV_SCALER_H_
+#ifndef BMSPECTRUM_AV_SCALER_H_
+#define BMSPECTRUM_AV_SCALER_H_
 
 #include <stdint.h>
 
@@ -103,7 +103,7 @@ public:
   // bilinear sampling); curvature: crt-pi's curved screen (with crt only).
   void SetMode(bool crt, bool smooth, bool curvature);
 
-  // The source is RGB565 (what XRoar draws for BMCoco), SRC_PITCH pixels
+  // The source is RGB565 (what XRoar draws for BMSpectrum), SRC_PITCH pixels
   // per line; the part shown starts at (VX, VY) and is VW x VH; it is drawn
   // DW x DH. Returns false if out of memory.  (BMA800XL's source is 8-bit
   // indexed, with a palette.)

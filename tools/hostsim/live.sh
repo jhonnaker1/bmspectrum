@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Runs BMCoco in the host simulator in real time, shown in a web page:
+# Runs BMSpectrum in the host simulator in real time, shown in a web page:
 #
 #   tools/hostsim/live.sh [ROM_DIRECTORY] [PORT]
 #
@@ -31,8 +31,8 @@ fi
 
 cd "$CARD" || exit 1
 while true; do
-    BMCOCO_LIVE=$PORT BMCOCO_CMDLINE="root=$CARD ${BMCOCO_CMDLINE:-}" \
-        "$HERE/build/bmcoco_sim" < /dev/null
+    BMSPECTRUM_LIVE=$PORT BMSPECTRUM_CMDLINE="root=$CARD ${BMSPECTRUM_CMDLINE:-}" \
+        "$HERE/build/bmspectrum_sim" < /dev/null
     status=$?
     [ $status -ne 0 ] && exit $status
     echo "[live] restarting"

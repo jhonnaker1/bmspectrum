@@ -21,7 +21,7 @@
 // Atari 800XL's name, settings file and the file types atari800 can start,
 // in place of BMC64's machines.
 //
-// Modified for BMCoco: the CoCo machine.
+// Modified for BMSpectrum: the CoCo machine.
 //
 
 #include "webui.h"
@@ -33,7 +33,7 @@
 #include <stdio.h>
 
 // The machine running (src/port/platform.c).
-extern "C" const char *bmcoco_machine_description(void);
+extern "C" const char *bmspectrum_machine_description(void);
 
 namespace {
 
@@ -58,7 +58,7 @@ const WebUiMachine *WebUiMachineGet(void) {
   return &kMachine;
 }
 
-const char *WebUiMachineName(void) { return bmcoco_machine_description(); }
+const char *WebUiMachineName(void) { return bmspectrum_machine_description(); }
 
 boolean WebUiMachineCanRun(const char *ext) {
   for (const char *const *type = kMachine.run_types; *type != 0; type++) {

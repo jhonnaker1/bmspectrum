@@ -22,7 +22,7 @@
 # release files, and --release, which also refuses a kernel built with
 # uncommitted changes.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
 # Checks that a staged SD card (build_sdcard.sh's build/sdcard by default)
 # has everything a release needs, as BMC64's check_release_files.sh does.
@@ -184,7 +184,7 @@ done
 
 # The kernels must be this version (and for a release, built from committed
 # files).
-version="BMCoco $("$SRC_DIR/tools/version.sh" --semver) ($("$SRC_DIR/tools/version.sh" --git),"
+version="BMSpectrum $("$SRC_DIR/tools/version.sh" --semver) ($("$SRC_DIR/tools/version.sh" --git),"
 kernels_found=0
 for kernel in "${KERNELS[@]}"
 do
@@ -204,7 +204,7 @@ do
         echo "$kernel is not \"$version ...\": rebuild it"
         problems=1
     fi
-    if [ "$RELEASE" -eq 1 ] && grep -qaE "BMCoco [^ ]+ \([0-9a-f]+-dirty," "$path"
+    if [ "$RELEASE" -eq 1 ] && grep -qaE "BMSpectrum [^ ]+ \([0-9a-f]+-dirty," "$path"
     then
         echo "$kernel was built with uncommitted changes (-dirty)"
         problems=1

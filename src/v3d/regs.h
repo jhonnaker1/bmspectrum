@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Addresses and registers of the 3D GPU, V3D 4.2 on the Pi 4 and V3D 7.1
 // on the Pi 5, and of the power controls it needs.
@@ -32,8 +32,8 @@
 // peripherals are.
 //
 
-#ifndef BMCOCO_V3D_REGS_H_
-#define BMCOCO_V3D_REGS_H_
+#ifndef BMSPECTRUM_V3D_REGS_H_
+#define BMSPECTRUM_V3D_REGS_H_
 
 #include <stdint.h>
 

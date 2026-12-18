@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Tests the parts of the Pi 4's direct display driver (src/kms/pi4/) that
 // are pure calculation, on a PC, against the values they must produce. The

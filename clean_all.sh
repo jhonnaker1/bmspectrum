@@ -22,7 +22,7 @@
 # Modified for BMA800XL from BMC64's clean_all.sh: rewritten for BMA800XL:
 # also resets atari800, and --keep-sdcard.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
 #   ./clean_all.sh [--keep-sdcard]
 #
@@ -36,7 +36,7 @@
 
 if [ ! -f sdcard/config.txt ]
 then
-    echo "Must be run from the BMCoco root directory." >&2
+    echo "Must be run from the BMSpectrum root directory." >&2
     exit 1
 fi
 

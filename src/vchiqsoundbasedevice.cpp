@@ -17,7 +17,7 @@
 // Modified for BMA800XL: BMC64's vicesoundbasedevice, with the class
 // renamed from ViceSoundBaseDevice to VchiqSoundBaseDevice.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // vchiqsoundbasedevice.h
 //

@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Tests how the Pi 4 shares a frame's drawing between cores
 // (src/av/frameshare.h), with threads on the PC in place of cores 1 to 3:

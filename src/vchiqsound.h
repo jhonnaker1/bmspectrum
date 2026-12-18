@@ -18,7 +18,7 @@
 // takes the sample rate and buffer size from the emulator and is given
 // whole frames of sound rather than fragments from VICE.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Sends audio to HDMI or the headphone jack through the VideoCore (VCHIQ).
 //

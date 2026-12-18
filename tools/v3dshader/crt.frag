@@ -29,7 +29,7 @@
 //     Software Foundation; either version 2 of the License, or (at your option)
 //     any later version.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // crt-pi, "A Raspberry Pi friendly CRT shader", Copyright (C) 2015-2016
 // davej, GPL 2 or later; adapted from the copy BMC64 ships in

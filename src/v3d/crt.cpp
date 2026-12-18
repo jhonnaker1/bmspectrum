@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See crt.h.
 //
@@ -153,7 +153,7 @@ bool Crt::Test(void) {
     return false;
   }
   // Stripes, steps and single pixels, in varied colours (BMA800XL's test
-  // palette, as RGB565: BMCoco's pictures are RGB565).
+  // palette, as RGB565: BMSpectrum's pictures are RGB565).
   for (unsigned y = 0; y < Lines; y++) {
     for (unsigned x = 0; x < Pitch; x++) {
       unsigned i = (((x / 3) * 5 + y * 7) ^ ((x * y) & 0x11)) & 255;

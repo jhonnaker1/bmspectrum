@@ -17,22 +17,22 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The direct display driver's use of the HVS: finds the channel that feeds
 // HDMI0 or, if none does, HDMI1, and shows planes on it through display
-// lists BMCoco writes itself, scaled by the HVS with its own filter
+// lists BMSpectrum writes itself, scaled by the HVS with its own filter
 // kernels. Frames are paced by the channel's frame counter.
 //
 // Display list memory used (words): the firmware keeps the first 32 and
-// its own lists; BMCoco uses 88 words from 3072 (or 2048, or 1024,
+// its own lists; BMSpectrum uses 88 words from 3072 (or 2048, or 1024,
 // whichever doesn't overlap the firmware's list for the channel): two
 // kernels, then two list slots used in turn, so the list being shown is
 // never written to.
 //
 
-#ifndef BMCOCO_KMS_PI4_HVS_H_
-#define BMCOCO_KMS_PI4_HVS_H_
+#ifndef BMSPECTRUM_KMS_PI4_HVS_H_
+#define BMSPECTRUM_KMS_PI4_HVS_H_
 
 #include "dlist.h"
 #include "../common/filter.h"
@@ -86,7 +86,7 @@ private:
   unsigned m_nChannel;
   unsigned m_nWidth, m_nHeight;
   uint32_t m_nFirmwareList;    // the firmware's DISPLISTx, to restore
-  unsigned m_nRegion;          // BMCoco's display list memory (words)
+  unsigned m_nRegion;          // BMSpectrum's display list memory (words)
   unsigned m_nKernelSmooth, m_nKernelSharp;
   unsigned m_nSlot[2];
   unsigned m_nNextSlot;        // list slot written next: 0 or 1

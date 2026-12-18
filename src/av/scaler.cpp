@@ -24,7 +24,7 @@
 //     Software Foundation; either version 2 of the License, or (at your option)
 //     any later version.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See scaler.h for what this is, the sources it follows and where it
 // differs from them.
@@ -35,7 +35,7 @@
 #include <math.h>
 #include <string.h>
 
-// BMCoco's crt-pi settings (BMC64's defaults, see scaler.h).
+// BMSpectrum's crt-pi settings (BMC64's defaults, see scaler.h).
 const float Pi4Scaler::CurvatureX = 0.10f;
 const float Pi4Scaler::CurvatureY = 0.15f;
 const float Pi4Scaler::ScanlineWeight = 6.0f;

@@ -17,13 +17,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Shared by the direct display driver's PC tests (see test.cpp).
 //
 
-#ifndef BMCOCO_TOOLS_PI4KMS_TESTS_H_
-#define BMCOCO_TOOLS_PI4KMS_TESTS_H_
+#ifndef BMSPECTRUM_TOOLS_PI4KMS_TESTS_H_
+#define BMSPECTRUM_TOOLS_PI4KMS_TESTS_H_
 
 extern int g_failed;
 void Check(bool ok, const char *name, const char *what);

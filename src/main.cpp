@@ -17,7 +17,7 @@
 // Modified for BMA800XL from BMC64's src/main.cpp: the kernel is a static
 // object, and Run() returns BMA800XL's TShutdownMode.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 
 #include "kernel.h"

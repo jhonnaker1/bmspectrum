@@ -16,7 +16,7 @@
 // Modifications Copyright (C) 2026 aminch <https://github.com/aminch>
 // From BMC64's src/fbl.cpp, unchanged.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 
 // Notes: This class started out being just a wrapper around the

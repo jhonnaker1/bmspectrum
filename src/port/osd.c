@@ -1,15 +1,13 @@
 /*
- * osd.c - BMCoco's on-screen display: menus, file browser, text entry.
+ * osd.c - BMSpectrum's on-screen display: menus, file browser, text entry.
  *
- * Text is drawn with the CoCo 3's GIME character set (from XRoar), each
- * character 16x10 pixels in a 640x240 area: 40 columns by 24 rows, like a
- * CoCo 3 WIDTH 40 screen, and coloured like the VDG's green text screen.
+ * Text is drawn with Fuse's own 8x8 font (osd_font.h, made by
+ * tools/gen_fuse.sh), each character 16x10 pixels in a 640x240 area: 40
+ * columns by 24 rows, in the Spectrum's bright colours.
  *
- * This file is part of BMCoco, a bare metal Tandy Color Computer emulator for
- * the Raspberry Pi. See LICENSE for licensing details.
+ * This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for the
+ * Raspberry Pi. See LICENSE for licensing details.
  */
-
-#include "top-config.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -19,11 +17,10 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-#include "hkbd.h"
-#include "tcc1014/font-gime.h"
+#include "osd_font.h"
 
 #include "../host.h"
-#include "bmcoco.h"
+#include "bmspectrum.h"
 #include "osd.h"
 
 #define OSD_W 640
@@ -31,11 +28,11 @@
 #define CELL_W 16
 #define CELL_H 10
 
-/* RGB565 colours, after the VDG's. */
+/* RGB565 colours, the Spectrum's. */
 #define C_BLACK   0x0000
-#define C_GREEN   0x0fe1  /* bright green: text */
-#define C_DKGREEN 0x0400  /* dark green: labels and hints */
-#define C_ORANGE  0xfc00  /* the selection */
+#define C_GREEN   0xffff  /* bright white: text */
+#define C_DKGREEN 0xc618  /* white: labels and hints */
+#define C_ORANGE  0xffe0  /* bright yellow: the selection */
 #define C_RED     0xf800
 #define C_DKRED   0x5000  /* the disk light, off */
 
@@ -51,27 +48,28 @@ static void flush_input(void);
 
 static uint16_t *osd_fb(int *pitch)
 {
-	return bmcoco_framebuffer(pitch);
+	return bmspectrum_framebuffer(pitch);
 }
 
-/* Rows 0-9 of the GIME's 8x12 glyphs; each pixel is drawn two wide. */
+/* Row ROW (0-9) of character C: the font's 8 rows, with a blank row above
+   and below. */
+static unsigned glyph_row(unsigned char c, int row)
+{
+	if (c >= 0x80 || c < 0x20)
+		c = '?';
+	if (row < 1 || row > 8)
+		return 0;
+	return osd_font[c - 0x20][row - 1];
+}
+
+/* Each pixel is drawn two wide. */
 static void draw_char_at(uint16_t *fb, int pitch, int x, int y, unsigned char c,
                          uint16_t fg, uint16_t bg)
 {
-	const unsigned char *glyph;
 	int row, col;
-	if (c >= 0x80 || c < 0x20)
-		c = '?';
-	glyph = &font_gime[c * 12];
 	for (row = 0; row < CELL_H; row++) {
 		uint16_t *p = fb + (y + row) * pitch + x;
-		unsigned bits = glyph[row];
-		/* The GIME shows '_' as a left arrow and '^' as an up arrow;
-		   file names want the ASCII characters. */
-		if (c == '_')
-			bits = row == 8 ? 0xfc : 0;
-		else if (c == '^')
-			bits = row == 1 ? 0x10 : row == 2 ? 0x28 : row == 3 ? 0x44 : 0;
+		unsigned bits = glyph_row(c, row);
 		for (col = 0; col < 8; col++) {
 			uint16_t colour = (bits & (0x80 >> col)) ? fg : bg;
 			p[0] = colour;
@@ -98,17 +96,9 @@ void osd_overlay_portrait(int on)
 static void draw_overlay_char(uint16_t *fb, int pitch, int x, int y, unsigned char c,
                               uint16_t fg, uint16_t bg)
 {
-	const unsigned char *glyph;
 	int row, col, i, j;
-	if (c >= 0x80 || c < 0x20)
-		c = '?';
-	glyph = &font_gime[c * 12];
 	for (row = 0; row < CELL_H; row++) {
-		unsigned bits = glyph[row];
-		if (c == '_')
-			bits = row == 8 ? 0xfc : 0;
-		else if (c == '^')
-			bits = row == 1 ? 0x10 : row == 2 ? 0x28 : row == 3 ? 0x44 : 0;
+		unsigned bits = glyph_row(c, row);
 		for (j = 0; j < ov_py; j++) {
 			uint16_t *p = fb + (y + row * ov_py + j) * pitch + x;
 			for (col = 0; col < 8; col++) {
@@ -180,20 +170,17 @@ static void draw_frame(const char *title, const char *hint)
 
 /* ---- The start-up screen ------------------------------------------------------ */
 
-/* A glyph of the GIME's font (rows 0-9), each of its pixels drawn
-   2 * SCALE wide (the OSD's pixels are half as wide as tall) and SCALE
-   tall, in FG only. */
+/* A glyph (rows 0-9), each of its pixels drawn 2 * SCALE wide (the OSD's
+   pixels are half as wide as tall) and SCALE tall, in FG only. */
 static void draw_big_char(uint16_t *fb, int pitch, int x, int y, unsigned char c,
                           int scale, uint16_t fg)
 {
-	const unsigned char *glyph;
 	int row, col, i, j;
 	if (c >= 0x80 || c < 0x20)
 		return;
-	glyph = &font_gime[c * 12];
 	for (row = 0; row < CELL_H; row++)
 		for (col = 0; col < 8; col++)
-			if (glyph[row] & (0x80 >> col))
+			if (glyph_row(c, row) & (0x80 >> col))
 				for (i = 0; i < scale; i++)
 					for (j = 0; j < 2 * scale; j++)
 						fb[(y + row * scale + i) * pitch + x + col * 2 * scale + j] = fg;
@@ -209,25 +196,23 @@ static void draw_big_text(int y, const char *text, int scale, uint16_t fg)
 
 void osd_splash(const char *version, const char *status)
 {
-	/* The VDG's eight colours (as in the web UI), under the name: green,
-	   yellow, blue, red, buff, cyan, magenta, orange. */
-	static const uint16_t vdg[8] = {
-		0x3706, 0xf76b, 0x4aff, 0xe1c7, 0xf79c, 0x2eb4, 0xf27e, 0xfbc3
-	};
-	int pitch, i, x, y, left = (OSD_W - 6 * CELL_W * 4) / 2;
+	/* The Spectrum's rainbow, under the name: red, yellow, green, cyan,
+	   slanting as on its case. */
+	static const uint16_t stripes[4] = { 0xf800, 0xffe0, 0x07e0, 0x07ff };
+	int pitch, i, x, y, left = (OSD_W - 4 * 48) / 2;
 	uint16_t *fb = osd_fb(&pitch);
 	char line[OSD_COLS + 1];
 	clear_screen();
-	draw_big_text(50, "BMCoco", 4, C_GREEN);
-	for (i = 0; i < 8; i++)
-		for (y = 100; y < 110; y++)
-			for (x = left + i * 48; x < left + (i + 1) * 48; x++)
-				fb[y * pitch + x] = vdg[i];
+	draw_big_text(50, "BMSpectrum", 3, C_GREEN);
+	for (i = 0; i < 4; i++)
+		for (y = 100; y < 116; y++)
+			for (x = 0; x < 48; x++)
+				fb[y * pitch + left + i * 48 + x + 2 * (115 - y)] = stripes[i];
 	fit(line, sizeof line, version, OSD_COLS);
 	draw_big_text(130, line, 1, C_GREEN);
 	fit(line, sizeof line, status, OSD_COLS);
 	draw_big_text(160, line, 1, C_ORANGE);
-	bmcoco_osd_view(TRUE);
+	bmspectrum_osd_view(TRUE);
 }
 
 /* ---- Opening and closing ------------------------------------------------------ */
@@ -240,7 +225,7 @@ void osd_open(void)
 	closing = FALSE;
 	flush_input();
 	clear_screen();
-	bmcoco_osd_view(TRUE);
+	bmspectrum_osd_view(TRUE);
 }
 
 void osd_close(void)
@@ -251,7 +236,7 @@ void osd_close(void)
 	closing = FALSE;
 	flush_input();
 	clear_screen();
-	bmcoco_osd_view(FALSE);
+	bmspectrum_osd_view(FALSE);
 }
 
 int osd_is_open(void)
@@ -266,7 +251,7 @@ int osd_closing(void)
 
 /* ---- Input --------------------------------------------------------------------- */
 
-/* Characters for keys when XRoar's keyboard tables aren't set up (US). */
+/* The characters keys type, on a US keyboard. */
 static int us_char(int usage, int shift)
 {
 	static const char normal[] = "1234567890\n\033\b\t -=[]\\#;'`,./";
@@ -280,25 +265,15 @@ static int us_char(int usage, int shift)
 	return 0;
 }
 
-/* The character a key types, using XRoar's table for the keyboard layout
-   set with keyboard= in cmdline.txt. */
+/* The character a key types (US layout). */
 static int key_char(int usage)
 {
 	unsigned mods = host_key_modifiers();
-	int shift = (mods & 0x22) != 0;
-	int altgr = (mods & 0x40) != 0;
-	int level = (shift ? HK_LEVEL_SHIFT : 0) | (altgr ? HK_LEVEL_ALTGR : 0);
-	unsigned sym;
-	if (usage < 0 || usage >= HK_NUM_SCANCODES)
+	if (usage < 0 || usage > 0xff)
 		return 0;
-	if (mods & 0x11)  /* Ctrl */
+	if (mods & 0x51)  /* Ctrl, AltGr */
 		return 0;
-	sym = hkbd.code_to_sym[level][usage];
-	if (sym >= 0x20 && sym < 0x7f)
-		return (int) sym;
-	if (sym == 0 && !altgr)
-		return us_char(usage, shift);
-	return 0;
+	return us_char(usage, (mods & 0x22) != 0);
 }
 
 static int map_usage(int usage)
@@ -430,7 +405,7 @@ static int poll_input(int pads)
 	int usage, pressed, key;
 	double now = host_time();
 
-	if (bmcoco_pending_requests()) {
+	if (bmspectrum_pending_requests()) {
 		closing = TRUE;
 		return OSD_KEY_MENU;
 	}
@@ -442,7 +417,7 @@ static int poll_input(int pads)
 		}
 		if (usage == USAGE_POWER) {
 			/* Shut Down, as during play (platform.c). */
-			bmcoco_request_power(1);
+			bmspectrum_request_power(1);
 			closing = TRUE;
 			return OSD_KEY_MENU;
 		}
@@ -489,7 +464,7 @@ int osd_poll_key(int pads)
 	key = poll_input(pads);
 	if (key == OSD_KEY_NONE) {
 		/* Waits for the next display refresh. */
-		bmcoco_idle();
+		bmspectrum_idle();
 		host_video_present(TRUE);
 		if (!pads)
 			flush_pads();
@@ -735,7 +710,7 @@ void osd_message(const char *text, int wait)
 	int was_open = is_open;
 	if (!was_open)
 		osd_open();
-	draw_frame("BMCoco", wait ? "Press any key" : NULL);
+	draw_frame("BMSpectrum", wait ? "Press any key" : NULL);
 	draw_wrapped(5, OSD_ROWS - 7, text, C_GREEN);
 	if (wait) {
 		osd_read_key();
@@ -904,14 +879,14 @@ static const char *const drive_label[HOST_USB_STICKS + 1] = {"SD:", "USB:", "USB
 
 static const char *drive_dir(int drive)
 {
-	return drive == 0 ? bmcoco_sd_root() : host_usb_root(drive - 1);
+	return drive == 0 ? bmspectrum_sd_root() : host_usb_root(drive - 1);
 }
 
 /* The drive whose top folder DIR is, or -1. */
 static int root_drive(const char *dir)
 {
 	int n;
-	if (same_dir(dir, bmcoco_sd_root()) || same_dir(dir, "/") || same_dir(dir, "SD:/"))
+	if (same_dir(dir, bmspectrum_sd_root()) || same_dir(dir, "/") || same_dir(dir, "SD:/"))
 		return 0;
 	for (n = 0; n < HOST_USB_STICKS; n++)
 		if (same_dir(dir, host_usb_root(n)))
@@ -952,7 +927,7 @@ int osd_browse(const char *title, char *dir, size_t dir_size,
 
 		if (strcmp(dir, DRIVES_PAGE) == 0) {
 			if (!drives)
-				snprintf(dir, dir_size, "%s", bmcoco_sd_root());
+				snprintf(dir, dir_size, "%s", bmspectrum_sd_root());
 			else if (!browse_drives(title, dir, dir_size, came_from))
 				return 0;
 			came_from[0] = '\0';
@@ -961,10 +936,10 @@ int osd_browse(const char *title, char *dir, size_t dir_size,
 
 		n = read_dir(dir, exts, &list);
 		if (n < 0) {
-			if (!same_dir(dir, bmcoco_sd_root())) {
+			if (!same_dir(dir, bmspectrum_sd_root())) {
 				/* Gone (the card changed or the stick was pulled out):
 				   start again at the top of the card. */
-				snprintf(dir, dir_size, "%s", bmcoco_sd_root());
+				snprintf(dir, dir_size, "%s", bmspectrum_sd_root());
 				continue;
 			}
 			osd_message("Cannot read the SD card.", TRUE);
@@ -977,7 +952,7 @@ int osd_browse(const char *title, char *dir, size_t dir_size,
 			free_entries(list, n);
 			return 0;
 		}
-		if (dir[0] == '/' && strcmp(bmcoco_sd_root(), "/") == 0 && drives)
+		if (dir[0] == '/' && strcmp(bmspectrum_sd_root(), "/") == 0 && drives)
 			snprintf(heading, sizeof(heading), "SD:%s", dir);
 		else
 			snprintf(heading, sizeof(heading), "%s", dir);

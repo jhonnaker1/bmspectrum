@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Modified for BMCoco.
+ * Modified for BMSpectrum.
  *
  * Compiles a vertex and fragment shader pair, as SPIR-V from
  * glslangValidator, into QPU code for V3D 4.2 (the Pi 4) or, with -71,

@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The 3D GPU, V3D 4.2 on the Pi 4 and V3D 7.1 on the Pi 5: powers it up,
 // sets up its MMU and runs rendering jobs written as control lists (cl.h).
@@ -42,8 +42,8 @@
 //    maintenance).
 //
 
-#ifndef BMCOCO_V3D_GPU_H_
-#define BMCOCO_V3D_GPU_H_
+#ifndef BMSPECTRUM_V3D_GPU_H_
+#define BMSPECTRUM_V3D_GPU_H_
 
 #include <stdint.h>
 #include <stddef.h>

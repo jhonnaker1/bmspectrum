@@ -15,16 +15,16 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Modified for BMCoco.
+ * Modified for BMSpectrum.
  *
  * A script on standard input drives the test, one command per line:
  *
- * host_sim.c - runs the BMCoco emulator port on a PC for testing.
+ * host_sim.c - runs the BMSpectrum emulator port on a PC for testing.
  *
  * Implements src/host.h with a simulated display, sound output and input,
- * so XRoar and the port in src/port/ can be tested without a Raspberry Pi.
+ * so Fuse and the port in src/port/ can be tested without a Raspberry Pi.
  * Time is virtual: each display refresh advances the clock by one frame of
- * a 60 Hz (or BMCOCO_REFRESH Hz) display, so tests run as fast as the PC
+ * a 60 Hz (or BMSPECTRUM_REFRESH Hz) display, so tests run as fast as the PC
  * allows.
  *
  *   <frame> key <usage> <0|1>     press or release a key (USB HID usage)
@@ -39,24 +39,26 @@
  *   <frame> audio                  print audio statistics
  *   <frame> webui <reboot|coldstart>  a request from the web UI
  *   <frame> run <path>             the web UI starts a file
- *   <frame> peek <mark> <count>    print COUNT bytes of the CoCo's RAM after
- *                                  the 4 characters MARK
+ *   <frame> peek <mark> <count>    print COUNT bytes of the Spectrum's memory
+ *                                  after the 4 characters MARK
+ *   <frame> dump <addr> <len> <file>  write LEN bytes of the Spectrum's memory
+ *                                  from ADDR to FILE (16384 6912: the screen)
  *   <frame> quit                   end the test
  *
- * BMCOCO_SIM_FRAME_MS=N makes each frame's emulation take N ms of the
+ * BMSPECTRUM_SIM_FRAME_MS=N makes each frame's emulation take N ms of the
  * virtual time, as on a computer too slow for it (a Pi 3 with the most
  * accurate artifact colours, say).
  *
- * BMCOCO_SIM_WAV=FILE writes the sound output to FILE (16-bit WAV).
+ * BMSPECTRUM_SIM_WAV=FILE writes the sound output to FILE (16-bit WAV).
  *
- * BMCOCO_SIM_CPU=1 prints the PC's CPU time a frame, every 60 frames: how
+ * BMSPECTRUM_SIM_CPU=1 prints the PC's CPU time a frame, every 60 frames: how
  * hard each screen is to emulate.
  *
- * BMCOCO_SIM_CONNECT_FRAMES=N makes background work (connecting to a
+ * BMSPECTRUM_SIM_CONNECT_FRAMES=N makes background work (connecting to a
  * DriveWire server) start N frames late, as connecting does on the Pi
  * when the server is slow to answer.
  *
- * With BMCOCO_LIVE=PORT it runs in real time instead, with no script: the
+ * With BMSPECTRUM_LIVE=PORT it runs in real time instead, with no script: the
  * screen, keyboard, gamepads and sound are in a web page at
  * http://127.0.0.1:PORT/ (live.c, live.html). tools/hostsim/live.sh starts it.
  */
@@ -73,11 +75,7 @@
 #include <sys/socket.h>
 
 #include "../../src/host.h"
-#include "top-config.h"
-#include "machine.h"
-#include "part.h"
-#include "ram.h"
-#include "xroar.h"
+#include "../../src/port/bmspectrum.h"
 #include "live.h"
 
 /* Sends made, and their bytes: each would be a packet of its own on the
@@ -85,8 +83,8 @@
 static long tcp_sends, tcp_bytes;
 
 /* From src/port/platform.c, called by the web UI on the Pi. */
-void bmcoco_request_power(int power_off);
-void bmcoco_request_coldstart(void);
+void bmspectrum_request_power(int power_off);
+void bmspectrum_request_coldstart(void);
 void emu_autostart_interrupt(const char *path);
 
 /* ---- Options ---------------------------------------------------------------- */
@@ -94,7 +92,7 @@ void emu_autostart_interrupt(const char *path);
 static const char *option(const char *name)
 {
 	static char buf[1024];
-	const char *cmdline = getenv("BMCOCO_CMDLINE");
+	const char *cmdline = getenv("BMSPECTRUM_CMDLINE");
 	char *p, *save = NULL;
 	size_t n = strlen(name);
 	if (cmdline == NULL)
@@ -107,8 +105,8 @@ static const char *option(const char *name)
 	return NULL;
 }
 
-/* Settings changed by the menu, which win over BMCOCO_CMDLINE, as
-   bmcoco.cfg does on the Pi. Saved to ./bmcoco.cfg. */
+/* Settings changed by the menu, which win over BMSPECTRUM_CMDLINE, as
+   bmspectrum.cfg does on the Pi. Saved to ./bmspectrum.cfg. */
 static char set_name[48][24], set_value[48][72];
 static int n_set;
 
@@ -129,7 +127,7 @@ int host_option_set(const char *name, const char *value)
 
 int host_options_save(void)
 {
-	FILE *f = fopen("bmcoco.cfg", "w");
+	FILE *f = fopen("bmspectrum.cfg", "w");
 	int i;
 	if (f == NULL)
 		return 0;
@@ -138,11 +136,11 @@ int host_options_save(void)
 	return fclose(f) == 0;
 }
 
-/* ./bmcoco.cfg from an earlier run, as the Pi reads it at boot. */
+/* ./bmspectrum.cfg from an earlier run, as the Pi reads it at boot. */
 static void load_settings(void)
 {
 	char line[160];
-	FILE *f = fopen("bmcoco.cfg", "r");
+	FILE *f = fopen("bmspectrum.cfg", "r");
 	if (f == NULL)
 		return;
 	while (fgets(line, sizeof(line), f) != NULL) {
@@ -165,7 +163,7 @@ const char *host_option(const char *name, const char *default_value)
 			v = set_value[i];
 	static char ret[8][256];
 	static int slot;
-	/* No start-up screen unless BMCOCO_CMDLINE asks for one (splash=1):
+	/* No start-up screen unless BMSPECTRUM_CMDLINE asks for one (splash=1):
 	   the tests count frames from the start. */
 	if (v == NULL && strcmp(name, "splash") == 0)
 		return "0";
@@ -215,8 +213,8 @@ static double real_time(void)
 	return t - start;
 }
 
-/* A slow computer (BMCOCO_SIM_FRAME_MS): the next frame's emulation, due
-   once a frame has been shown, after start up (where BMCoco times the
+/* A slow computer (BMSPECTRUM_SIM_FRAME_MS): the next frame's emulation, due
+   once a frame has been shown, after start up (where BMSpectrum times the
    display). The first look at the clock after that sees it before. */
 static double work_due;
 
@@ -253,7 +251,7 @@ void host_yield(void)
 
 /* ---- Sound ---------------------------------------------------------------- */
 
-/* The output's rate: the VideoCore's 44100 Hz, or BMCOCO_SIM_RATE (48000
+/* The output's rate: the VideoCore's 44100 Hz, or BMSPECTRUM_SIM_RATE (48000
    for the Pi 4 and 5's HDMI, which take the latency at 44100 Hz). */
 static unsigned hw_rate = 44100;
 #define HW_RATE hw_rate
@@ -288,7 +286,7 @@ static void sound_advance(void)
 
 unsigned host_sound_open(unsigned freq, int channels, unsigned latency_frames)
 {
-	const char *rate = getenv("BMCOCO_SIM_RATE");
+	const char *rate = getenv("BMSPECTRUM_SIM_RATE");
 	(void) freq;
 	if (rate != NULL && atoi(rate) >= 8000)
 		hw_rate = (unsigned) atoi(rate);
@@ -309,7 +307,7 @@ unsigned host_sound_free_frames(void)
 	return snd_buffered >= cap ? 0 : (unsigned) (cap - snd_buffered);
 }
 
-/* BMCOCO_SIM_WAV: the sound, as written, in a WAV file. */
+/* BMSPECTRUM_SIM_WAV: the sound, as written, in a WAV file. */
 static FILE *wav;
 static unsigned long wav_bytes;
 
@@ -344,7 +342,7 @@ static void wav_write(const int16_t *samples, unsigned frames)
 {
 	const char *name;
 	if (wav == NULL) {
-		name = getenv("BMCOCO_SIM_WAV");
+		name = getenv("BMSPECTRUM_SIM_WAV");
 		if (name == NULL || (wav = fopen(name, "wb")) == NULL)
 			return;
 		wav_header();
@@ -471,7 +469,7 @@ int host_pad_axis(int pad, int axis)
 int host_gpio_joystick(int port) { return port >= 0 && port < 2 ? gpio[port] : 0; }
 
 /* The USB sticks are the folders usb/, usb2/ and usb3/ in the test's
-   directory. BMCOCO_USB=N has the first N plugged in from the start; the
+   directory. BMSPECTRUM_USB=N has the first N plugged in from the start; the
    script's "usb" command plugs one in or pulls it out. */
 static unsigned usb_stick[HOST_USB_STICKS];
 static unsigned usb_sticks;
@@ -479,7 +477,7 @@ static int usb_started;
 
 static void usb_start(void)
 {
-	const char *env = getenv("BMCOCO_USB");
+	const char *env = getenv("BMSPECTRUM_USB");
 	int n, count = env ? atoi(env) : 0;
 	if (usb_started)
 		return;
@@ -571,6 +569,11 @@ static void type_step(void)
 		typing_up = 0;
 		if (typing[++typing_pos] == '\0')
 			typing_pos = -1;
+		/* The Spectrum's ROM takes the same key again only once it has
+		   been let go for 5 of its interrupts (100 ms): the next key the
+		   same, a pause as long. */
+		else if (char_usage(typing[typing_pos], &shift) == u)
+			typing_wait = 8;
 		return;
 	}
 	u = char_usage(typing[typing_pos], &shift);
@@ -653,9 +656,9 @@ static void run_script(void)
 			screenshot(line + n + 1);
 		} else if (strcmp(cmd, "webui") == 0) {
 			if (strstr(line + n, "reboot"))
-				bmcoco_request_power(0);
+				bmspectrum_request_power(0);
 			else if (strstr(line + n, "coldstart"))
-				bmcoco_request_coldstart();
+				bmspectrum_request_coldstart();
 		} else if (strcmp(cmd, "audio") == 0) {
 			fprintf(stderr, "[sim] frame %ld: audio written %ld frames in %ld writes, "
 			        "queue before write min %.0f, after write max %.0f, underruns %ld, "
@@ -664,21 +667,18 @@ static void run_script(void)
 			        snd_nonzero);
 			fprintf(stderr, "[sim] frame %ld: %ld frames presented\n", frame, presents);
 		} else if (strcmp(cmd, "peek") == 0) {
-			/* Reads the RAM itself, not through the machine's bus,
-			   which would disturb an instruction half done: finds
-			   the 4 byte MARKER and prints the COUNT bytes after it. */
+			/* Finds the 4 byte MARKER in the Spectrum's memory as
+			   the Z80 sees it now (64K), and prints the COUNT bytes
+			   after it. */
+			static uint8_t mem[65536];
 			char marker[8] = "";
 			unsigned count = 1, i;
-			struct ram *ram = NULL;
 			const uint8_t *found = NULL;
 			sscanf(line + n, "%7s %u", marker, &count);
-			if (xroar.machine)
-				ram = (struct ram *) part_component_by_id(&xroar.machine->part, "RAM");
-			for (unsigned b = 0; ram && !found && b < ram->nbanks; b++) {
-				const uint8_t *d = ram->d[b];
-				for (size_t k = 0; d && k + 4 + count <= ram->bank_nelems; k++)
-					if (memcmp(d + k, marker, 4) == 0) {
-						found = d + k + 4;
+			if (bmspectrum_copy_memory(0, sizeof mem, mem)) {
+				for (size_t k = 0; k + 4 + count <= sizeof mem; k++)
+					if (memcmp(mem + k, marker, 4) == 0) {
+						found = mem + k + 4;
 						break;
 					}
 			}
@@ -686,6 +686,23 @@ static void run_script(void)
 			for (i = 0; found && i < count; i++)
 				fprintf(stderr, " %02x", found[i]);
 			fprintf(stderr, "%s\n", found ? "" : " not found");
+		} else if (strcmp(cmd, "dump") == 0) {
+			/* Writes LENGTH bytes of the Spectrum's memory from ADDRESS
+			   (as the Z80 sees it) to FILE. */
+			static uint8_t mem[65536];
+			unsigned address = 0, length = 0;
+			char file[256] = "";
+			FILE *f;
+			sscanf(line + n, "%u %u %255s", &address, &length, file);
+			if (length == 0 || address + length > sizeof mem
+			    || !bmspectrum_copy_memory(address, length, mem)
+			    || (f = fopen(file, "wb")) == NULL) {
+				fprintf(stderr, "[sim] frame %ld: can't dump %u bytes at %u\n", frame, length, address);
+			} else {
+				fwrite(mem, 1, length, f);
+				fclose(f);
+				fprintf(stderr, "[sim] frame %ld: dumped %s\n", frame, file);
+			}
 		} else if (strcmp(cmd, "quit") == 0) {
 			fprintf(stderr, "[sim] %ld yields between frames\n", yields);
 			fprintf(stderr, "[sim] %ld TCP sends, %ld bytes\n", tcp_sends, tcp_bytes);
@@ -721,7 +738,7 @@ static void cpu_report(void)
 	struct timespec ts;
 	double t;
 	if (on < 0)
-		on = getenv("BMCOCO_SIM_CPU") != NULL;
+		on = getenv("BMSPECTRUM_SIM_CPU") != NULL;
 	if (!on)
 		return;
 	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
@@ -789,7 +806,7 @@ void host_power_off(void)
 
 int host_network_address(char *address, unsigned size)
 {
-	const char *ip = getenv("BMCOCO_IP");
+	const char *ip = getenv("BMSPECTRUM_IP");
 	if (ip == NULL || frame < 100)
 		return 0;
 	snprintf(address, size, "%s", ip);
@@ -944,7 +961,7 @@ void host_network_status(char *text, unsigned size)
 		snprintf(text, size, "Off");
 }
 
-/* BMCOCO_WIFI=1 pretends Wi-Fi is running, with a few networks around. */
+/* BMSPECTRUM_WIFI=1 pretends Wi-Fi is running, with a few networks around. */
 int host_wifi_scan(struct host_wifi_ap *aps, int max)
 {
 	static const struct host_wifi_ap found[] = {
@@ -954,7 +971,7 @@ int host_wifi_scan(struct host_wifi_ap *aps, int max)
 		{"CoCoNet", -60, 0},
 	};
 	int i, n = (int) (sizeof(found) / sizeof(found[0]));
-	if (getenv("BMCOCO_WIFI") == NULL)
+	if (getenv("BMSPECTRUM_WIFI") == NULL)
 		return -1;
 	for (i = 0; i < n && i < max; i++)
 		aps[i] = found[i];
@@ -1003,7 +1020,7 @@ int host_set_log_destination(int destination)
 	return 1;
 }
 
-extern void bmcoco_main(void);
+extern void bmspectrum_main(void);
 
 /* For live.c */
 void sim_push_key(int usage, int pressed)
@@ -1030,25 +1047,25 @@ const uint16_t *sim_screen(int *w, int *h, int *pitch)
 
 int main(void)
 {
-	const char *r = getenv("BMCOCO_LIVE");
+	const char *r = getenv("BMSPECTRUM_LIVE");
 	if (r) {
 		live = 1;
 		if (!live_init(atoi(r)))
 			return 1;
 	}
-	r = getenv("BMCOCO_REFRESH");
+	r = getenv("BMSPECTRUM_REFRESH");
 	if (r)
 		refresh = atof(r);
-	r = getenv("BMCOCO_SIM_FRAME_MS");
+	r = getenv("BMSPECTRUM_SIM_FRAME_MS");
 	if (r != NULL)
 		frame_work = atof(r) / 1000.0;
-	r = getenv("BMCOCO_SIM_CONNECT_FRAMES");
+	r = getenv("BMSPECTRUM_SIM_CONNECT_FRAMES");
 	if (r)
 		connect_frames = atol(r);
-	r = getenv("BMCOCO_REFRESH_LATER");
+	r = getenv("BMSPECTRUM_REFRESH_LATER");
 	if (r)
 		refresh_later = atof(r);
 	load_settings();
-	bmcoco_main();
+	bmspectrum_main();
 	return 0;
 }

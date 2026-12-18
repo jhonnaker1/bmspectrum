@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The BCM2711 HDMI PHY's settings for a TMDS character rate and the
 // wiring of its output lanes.
@@ -28,8 +28,8 @@
 // Pure computation, so tools/pi4kms can test it on a PC.
 //
 
-#ifndef BMCOCO_KMS_PI4_PHY_H_
-#define BMCOCO_KMS_PI4_PHY_H_
+#ifndef BMSPECTRUM_KMS_PI4_PHY_H_
+#define BMSPECTRUM_KMS_PI4_PHY_H_
 
 #include <stdint.h>
 

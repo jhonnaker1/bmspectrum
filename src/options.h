@@ -17,15 +17,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Reads key=value options from cmdline.txt on the SD card, and from
-// bmcoco.cfg, where the BMCoco menu saves its settings. A setting in
-// bmcoco.cfg wins over the same option in cmdline.txt.
+// bmspectrum.cfg, where the BMSpectrum menu saves its settings. A setting in
+// bmspectrum.cfg wins over the same option in cmdline.txt.
 //
 
-#ifndef BMCOCO_OPTIONS_H_
-#define BMCOCO_OPTIONS_H_
+#ifndef BMSPECTRUM_OPTIONS_H_
+#define BMSPECTRUM_OPTIONS_H_
 
 #include <circle/bcmpropertytags.h>
 

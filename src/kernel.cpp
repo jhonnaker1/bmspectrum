@@ -17,7 +17,7 @@
 // Modified for BMA800XL from BMC64's src/kernel.cpp: parts of the USB,
 // frame buffer and sound handling come from it; the rest is BMA800XL's.
 //
-// Modified for BMCoco. The USB sticks follow Circle's
+// Modified for BMSpectrum. The USB sticks follow Circle's
 // doc/usb-plug-and-play.txt and addon/fatfs/diskio.cpp.
 //
 
@@ -41,10 +41,10 @@
 extern "C" {
 // From src/port/platform.c: the emulator's entry point, which runs on core
 // 1.
-void bmcoco_main(void);
+void bmspectrum_main(void);
 }
 
-static const char FromKernel[] = "bmcoco";
+static const char FromKernel[] = "bmspectrum";
 
 // FatFs volumes of the USB sticks umsd1..umsd3 (Circle's
 // addon/fatfs/ffconf.h FF_VOLUME_STRS and diskio.cpp).
@@ -97,7 +97,7 @@ void CEmulatorCore::Run(unsigned nCore) {
     while (!m_bLaunch) {
       DataMemBarrier();
     }
-    bmcoco_main();
+    bmspectrum_main();
   }
 #if RASPPI >= 4
   // Cores 2 and 3 help draw smoothed and CRT frames (src/av/video.h).
@@ -201,7 +201,7 @@ bool CKernel::Initialize(void) {
     return false;
   }
   mLogger.RegisterPanicHandler(PanicHandler);
-  mLogger.Write(FromKernel, LogNotice, "BMCoco " BMCOCO_VERSION " (" BMCOCO_GIT
+  mLogger.Write(FromKernel, LogNotice, "BMSpectrum " BMSPECTRUM_VERSION " (" BMSPECTRUM_GIT
                 ", XRoar " XROAR_VERSION ")");
 
   if (!mTimer.Initialize()) {
@@ -228,8 +228,8 @@ bool CKernel::Initialize(void) {
     mLogger.Write(FromKernel, LogError, "Cannot mount the SD card");
     return false;
   }
-  // Settings saved by the BMCoco menu win over cmdline.txt.
-  mOptions.LoadSettings("SD:/bmcoco.cfg");
+  // Settings saved by the BMSpectrum menu win over cmdline.txt.
+  mOptions.LoadSettings("SD:/bmspectrum.cfg");
 
   // Until here the log went to the serial port. No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
@@ -339,7 +339,7 @@ TShutdownMode CKernel::Run(void) {
   // One core (the Pi Zero): the emulator runs here and yields once a frame,
   // which lets the USB task and Circle's other tasks run.
   new CUSBPlugAndPlayTask;
-  bmcoco_main();
+  bmspectrum_main();
   return ShutdownHalt;
 #else
   mEmulatorCore.Launch();

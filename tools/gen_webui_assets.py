@@ -21,7 +21,7 @@
 # Modified for BMA800XL from BMC64's tools/gen_webui_assets.py: the Update
 # page's generated files are no longer refreshed first.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
 
 """Embed the web UI static assets into a C source file (from BMC64).

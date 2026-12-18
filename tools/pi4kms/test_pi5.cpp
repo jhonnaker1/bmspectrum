@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Tests the Pi 5's display list entries (src/kms/pi5/dlist.cpp) and HDMI
 // PHY settings (phy.cpp) on a PC, against values worked out by hand: a

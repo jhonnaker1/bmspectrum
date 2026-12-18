@@ -21,7 +21,7 @@
 // BASIC programs and profiles; the USB sticks, listed under Files in the
 // sidebar.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Files view: browse the SD card, upload, download, rename, delete, create
 // folders, autostart, and open the config-file editor. Each row has one
@@ -403,7 +403,7 @@ async function editFile(path, name) {
   if (!result.saved) return;
   if (result.rebooting) {
     $("fb-status").className = "msg";
-    $("fb-status").textContent = "Saved " + name + ". BMCoco is rebooting.";
+    $("fb-status").textContent = "Saved " + name + ". BMSpectrum is rebooting.";
     return;
   }
   await loadDir(fbPath);

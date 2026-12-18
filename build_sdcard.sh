@@ -21,7 +21,7 @@
 # Modified for BMA800XL from BMC64's build_sdcard.sh: rewritten for
 # BMA800XL's boards, the PC tests and BMA800XL's SD card files.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
 # Builds everything and stages the files for the SD card's boot partition in
 # build/sdcard. Copy the contents of that folder to the root of a FAT32
@@ -132,7 +132,7 @@ then
     fi
 fi
 
-# The PC tests (tools/hostsim without real ROMs: set BMCOCO_ROMS to test
+# The PC tests (tools/hostsim without real ROMs: set BMSPECTRUM_ROMS to test
 # with them too).
 if [ "$SKIP_TESTS" -eq 0 ]
 then
@@ -184,6 +184,9 @@ folder_readme carts    "Cartridge images: .ccc .rom (Cartridge in the menu)"
 folder_readme tapes    "Cassette images: .cas .c10 .k7 (Cassette in the menu)"
 mkdir -p "$STAGING_DIR/roms"
 cp "$SRC_DIR/docs/ROMS.txt" "$STAGING_DIR/roms/ROMS.txt"
+# The Spectrum ROMs Fuse ships: their owners allow them to be passed on
+# (sdcard/roms/README.copyright says whose each is, and on what terms).
+cp "$SRC_DIR"/sdcard/roms/*.rom "$SRC_DIR/sdcard/roms/README.copyright" "$STAGING_DIR/roms/"
 
 for board in "${BOARDS[@]}"
 do
@@ -195,9 +198,9 @@ do
     then
         if [ "$board" = "pi4" ] || [ "$board" = "pi5" ]
         then
-            export BMCOCO_AARCH=64
+            export BMSPECTRUM_AARCH=64
         else
-            export BMCOCO_AARCH=32
+            export BMSPECTRUM_AARCH=32
         fi
         source "$SRC_DIR/get_gnu_toolchain.sh"
         make -j"$(nproc)"

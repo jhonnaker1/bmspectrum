@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Shares the drawing of a frame between cores: the core that owns the
 // frame (core 1, the emulator's) and helper cores (2 and 3), for smooth
@@ -46,8 +46,8 @@
 // On a PC (tools/pi4scaler) waiting yields the thread instead.
 //
 
-#ifndef BMCOCO_AV_FRAMESHARE_H_
-#define BMCOCO_AV_FRAMESHARE_H_
+#ifndef BMSPECTRUM_AV_FRAMESHARE_H_
+#define BMSPECTRUM_AV_FRAMESHARE_H_
 
 #ifdef __circle__
 #include <circle/synchronize.h>

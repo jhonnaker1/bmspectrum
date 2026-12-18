@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See modeset.h.
 //
@@ -141,7 +141,7 @@ bool ModeSetter::Current(Timing *timing) {
   }
   if (known == 0) {
     CLogger::Get()->Write(FromModeSet, LogNotice,
-                          "Video mode %ux%u (totals %ux%u) isn't one BMCoco switches",
+                          "Video mode %ux%u (totals %ux%u) isn't one BMSpectrum switches",
                           h_active, v_active, h_total, v_total);
     return false;
   }

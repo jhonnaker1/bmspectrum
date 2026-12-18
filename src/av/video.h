@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Sources:
 //  - Circle, include/circle/bcmframebuffer.h and lib/bcmframebuffer.cpp
@@ -45,7 +45,7 @@
 //
 // The Pi 4 and Pi 5 display: Circle's framebuffer driver (CBcmFrameBuffer), which
 // asks the VideoCore firmware for a framebuffer through the mailbox
-// property interface. The firmware puts it on the screen; BMCoco scales
+// property interface. The firmware puts it on the screen; BMSpectrum scales
 // the CoCo's picture into it.
 //
 // The picture comes from XRoar as RGB565 (BMA800XL's, from atari800, is
@@ -59,8 +59,8 @@
 // (src/v3d/crt.h), and the ARM again if the GPU can't.
 //
 
-#ifndef BMCOCO_AV_VIDEO_H_
-#define BMCOCO_AV_VIDEO_H_
+#ifndef BMSPECTRUM_AV_VIDEO_H_
+#define BMSPECTRUM_AV_VIDEO_H_
 
 #include "frameshare.h"
 #include "scaler.h"
@@ -80,9 +80,9 @@ public:
   ~Pi4Video(void);
 
   // Which driver puts the picture on the screen (the video_driver option):
-  // the firmware's framebuffer, or BMCoco's own display lists on the HVS
+  // the firmware's framebuffer, or BMSpectrum's own display lists on the HVS
   // (src/kms/pi4/ or, on the Pi 5, src/kms/pi5/; docs/PI4.md), on the
-  // firmware's video mode or (Kms) with BMCoco setting the mode too.
+  // firmware's video mode or (Kms) with BMSpectrum setting the mode too.
   enum class Driver { Firmware, Hvs, Kms };
 
   // Core 0, at start up: takes a double buffered framebuffer and, if asked

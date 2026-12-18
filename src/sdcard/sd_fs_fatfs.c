@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco. Paths may name a volume (a USB stick), and
+// Modified for BMSpectrum. Paths may name a volume (a USB stick), and
 // sd_path_space_kb(), from BMA800XL.
 //
 // sd_fs.h on FatFs. FatFs is built with FF_FS_REENTRANT, so these calls

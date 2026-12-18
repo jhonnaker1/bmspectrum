@@ -30,7 +30,7 @@
 // Pi45BoardPoll's Pi 5 power button and fan kept (the sources of the
 // removed parts dropped from the list above); it calls BMA800XL's
 // bma_request_power instead of emu_power_interrupt and logs "Shut Down".
-// In BMCoco it calls bmcoco_request_power.
+// In BMSpectrum it calls bmspectrum_request_power.
 //
 
 #include "board.h"
@@ -45,7 +45,7 @@
 
 // From src/port/platform.c: the emulator's Reboot / Shut Down request.
 // From src/port/platform.c: the Reboot / Shut Down request.
-extern "C" void bmcoco_request_power(int power_off);
+extern "C" void bmspectrum_request_power(int power_off);
 
 static const char FromBoard[] = "board";
 
@@ -72,7 +72,7 @@ void Pi45BoardPoll(void) {
     down_since = now | 1;
   } else if (now - down_since >= CLOCKHZ / 20) {
     CLogger::Get()->Write(FromBoard, LogNotice, "Power button: Shut Down");
-    bmcoco_request_power(1);
+    bmspectrum_request_power(1);
     seen_up = false;
   }
 }

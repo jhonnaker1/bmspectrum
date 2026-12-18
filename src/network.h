@@ -20,7 +20,7 @@
 // Modified for BMA800XL from BMC64's src/vice_network.h: rewritten for
 // BMA800XL's network start up from cmdline.txt.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Ethernet or Wi-Fi networking and the web UI, set up from cmdline.txt.
 //
@@ -28,11 +28,11 @@
 // Modified for BMA800XL from BMC64's network start up (viceapp.cpp,
 // vice_network.cpp): rewritten to take its settings from cmdline.txt and
 // start the web UI and network time.
-// Changed for BMCoco.
+// Changed for BMSpectrum.
 //
 
-#ifndef BMCOCO_NETWORK_H_
-#define BMCOCO_NETWORK_H_
+#ifndef BMSPECTRUM_NETWORK_H_
+#define BMSPECTRUM_NETWORK_H_
 
 class Options;
 

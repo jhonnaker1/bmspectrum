@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Addresses and register fields of the BCM2711's display hardware used by
 // the direct display driver: the HVS, pixel valves 2 and 4, HDMI0 and HDMI1.
@@ -26,8 +26,8 @@
 // Linux vc4 display driver (registers, fields and values).
 //
 
-#ifndef BMCOCO_KMS_PI4_REGS_H_
-#define BMCOCO_KMS_PI4_REGS_H_
+#ifndef BMSPECTRUM_KMS_PI4_REGS_H_
+#define BMSPECTRUM_KMS_PI4_REGS_H_
 
 #include <stdint.h>
 

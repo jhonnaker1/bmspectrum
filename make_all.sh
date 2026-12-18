@@ -22,7 +22,7 @@
 # Modified for BMA800XL from BMC64's make_all.sh: rewritten for BMA800XL's
 # boards, its patches and the atari800 library.
 #
-# Modified for BMCoco.
+# Modified for BMSpectrum.
 #
 #   ./make_all.sh [pi0|pi2|pi3|pi4|pi5] [--skip-patches]
 #
@@ -35,7 +35,7 @@
 #                  docs/PI5.md)
 #
 # Builds the third party libraries (circle-stdlib: Circle and newlib, and the
-# Circle addons) and then the BMCoco kernel for one board:
+# Circle addons) and then the BMSpectrum kernel for one board:
 #
 # --skip-patches leaves Circle as it is instead of resetting it and applying
 # src/patches/ again.
@@ -79,20 +79,20 @@ case "$RASPI" in
 esac
 if [ "$RASPI" -ge 4 ]
 then
-    export BMCOCO_AARCH=64
+    export BMSPECTRUM_AARCH=64
     CONFIGURE_PREFIX=(-p aarch64-none-elf-)
 else
-    export BMCOCO_AARCH=32
+    export BMSPECTRUM_AARCH=32
     CONFIGURE_PREFIX=()
 fi
 
 if [ ! -f "$SRC_DIR/sdcard/config.txt" ]
 then
-    echo "Must be run from the BMCoco root directory." >&2
+    echo "Must be run from the BMSpectrum root directory." >&2
     exit 1
 fi
 
-# newlib only uses makeinfo for its manuals, which BMCoco doesn't need.
+# newlib only uses makeinfo for its manuals, which BMSpectrum doesn't need.
 # Without it, a stand-in writes empty ones.
 if ! command -v makeinfo >/dev/null 2>&1
 then

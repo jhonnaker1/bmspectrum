@@ -18,16 +18,16 @@
 // USB handlers, Run and the Circle device members) come from it and
 // viceapp.h; the rest is BMA800XL's.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
-// The Circle kernel for BMCoco: brings up the hardware, then runs the
+// The Circle kernel for BMSpectrum: brings up the hardware, then runs the
 // XRoar emulator on core 1 while core 0 services USB. The Pi Zero has
 // one core: the emulator runs on it, and USB is serviced by a task between
 // frames (as in BMC64's Pi Zero build).
 //
 
-#ifndef BMCOCO_KERNEL_H_
-#define BMCOCO_KERNEL_H_
+#ifndef BMSPECTRUM_KERNEL_H_
+#define BMSPECTRUM_KERNEL_H_
 
 #include <SDCard/emmc.h>
 #include <circle/actled.h>

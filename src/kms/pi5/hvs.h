@@ -17,22 +17,22 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // The Pi 5's direct display driver's use of the BCM2712's HVS: finds the
 // channel that feeds the HDMI port in use, and shows planes on it
-// through display lists BMCoco writes itself, scaled by the HVS with its
+// through display lists BMSpectrum writes itself, scaled by the HVS with its
 // own filter kernels. Frames are paced by the channel's frame counter.
 //
 // The firmware's live lists (on both channels) are read first, so that
-// BMCoco's display list words, prefetch buffer and line buffer stay
+// BMSpectrum's display list words, prefetch buffer and line buffer stay
 // clear of the memory they use. Display list memory used: 88 words from
 // 3072 (or 2048, or 1024): two kernels, then two list slots used in turn,
 // so the list being shown is never written to.
 //
 
-#ifndef BMCOCO_KMS_PI5_HVS_H_
-#define BMCOCO_KMS_PI5_HVS_H_
+#ifndef BMSPECTRUM_KMS_PI5_HVS_H_
+#define BMSPECTRUM_KMS_PI5_HVS_H_
 
 #include "dlist.h"
 #include "../common/filter.h"
@@ -109,7 +109,7 @@ private:
   uint32_t m_nFirmwareList;    // the firmware's list start, to restore
   uint64_t m_nFirmwareAddress;
   unsigned m_nFirmwarePitch;
-  unsigned m_nRegion;          // BMCoco's display list memory (words)
+  unsigned m_nRegion;          // BMSpectrum's display list memory (words)
   unsigned m_nKernelSmooth, m_nKernelSharp;
   unsigned m_nSlot[2];
   unsigned m_nNextSlot;        // list slot written next: 0 or 1
@@ -125,7 +125,7 @@ private:
   unsigned m_nUpmAreas;
   unsigned m_LbmAreas[MaxAreas][2];
   unsigned m_nLbmAreas;
-  unsigned m_nUpmHandle;       // BMCoco's prefetch handle
+  unsigned m_nUpmHandle;       // BMSpectrum's prefetch handle
 };
 
 } // namespace kms

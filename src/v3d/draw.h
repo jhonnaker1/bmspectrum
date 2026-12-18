@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Drawing with the 3D GPU (Pi 4 and Pi 5): a textured rectangle drawn through a
 // compiled shader program (shader.h) into an RGBA picture in memory. A
@@ -35,8 +35,8 @@
 //  - src/broadcom/cle/v3d_packet.xml: the record layouts.
 //
 
-#ifndef BMCOCO_V3D_DRAW_H_
-#define BMCOCO_V3D_DRAW_H_
+#ifndef BMSPECTRUM_V3D_DRAW_H_
+#define BMSPECTRUM_V3D_DRAW_H_
 
 #include "gpu.h"
 #include "shader.h"

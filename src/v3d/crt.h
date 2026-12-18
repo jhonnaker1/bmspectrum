@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Pixels are 32-bit words 0xAARRGGBB, as the framebuffer and the HVS take
 // them. The GPU sees them as red in the low byte, but every channel is
@@ -31,8 +31,8 @@
 // on the ARM cores, which the self-test checks.
 //
 
-#ifndef BMCOCO_V3D_CRT_H_
-#define BMCOCO_V3D_CRT_H_
+#ifndef BMSPECTRUM_V3D_CRT_H_
+#define BMSPECTRUM_V3D_CRT_H_
 
 #include "draw.h"
 

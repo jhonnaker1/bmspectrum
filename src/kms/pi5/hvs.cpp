@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // See hvs.h.
 //
@@ -34,7 +34,7 @@ namespace kms {
 
 namespace {
 
-// BMCoco's part of display list memory: two kernels, then two list
+// BMSpectrum's part of display list memory: two kernels, then two list
 // slots of 32 words each, from one of these bases, whichever doesn't
 // overlap the firmware's lists.
 const unsigned RegionWords = 2 * hvs::KernelWords + 2 + 2 * 32;

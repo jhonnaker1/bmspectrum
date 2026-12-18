@@ -20,10 +20,10 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/editor.js: the
 // Atari emulator's settings files, without the C64 BASIC editor.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Overlay text editor for the device's config files (cmdline.txt,
-// config.txt, xroar.conf, bmcoco.cfg, wpa_supplicant.conf), which the device decides:
+// config.txt, xroar.conf, bmspectrum.cfg, wpa_supplicant.conf), which the device decides:
 // the file list marks them "edit".
 //
 
@@ -33,7 +33,7 @@ import { rebootNow } from "./dashboard.js";
 
 // Files the emulator's own menus also write; a menu save overwrites edits
 // made here until the next reboot.
-const MENU_WRITTEN = /^bmcoco\.cfg$/i;
+const MENU_WRITTEN = /^bmspectrum\.cfg$/i;
 
 // The open editor, or null. Holds everything about the file being edited.
 let session = null;
@@ -63,7 +63,7 @@ function refreshButtons() {
 
 function hintFor(name) {
   let text = "Changes take effect after a reboot. A mistake in a system " +
-    "file can stop BMCoco starting; the previous version is kept as " +
+    "file can stop BMSpectrum starting; the previous version is kept as " +
     name + ".bak.";
   if (MENU_WRITTEN.test(name)) {
     text += " Saving from the emulator's menus before you reboot " +
@@ -127,7 +127,7 @@ async function save(andReboot) {
   const s = session;
   if (!canSave()) return;
   if (andReboot && !confirm(
-      "Save " + s.name + " and reboot BMCoco now?\n\n" +
+      "Save " + s.name + " and reboot BMSpectrum now?\n\n" +
       "Any unsaved emulator state will be lost.")) return;
 
   s.busy = true;

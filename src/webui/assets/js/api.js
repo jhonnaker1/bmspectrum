@@ -20,7 +20,7 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/api.js:
 // BMA800XL's request header, without profiles; listDir takes the volume.
 //
-// Modified for BMCoco.
+// Modified for BMSpectrum.
 //
 // Every call to the device's /api/* endpoints lives here, so the other
 // modules deal only in plain values and ApiError.
@@ -53,7 +53,7 @@ const fsQuery = (vol, path) =>
 
 // Required by the device on every call that changes the card's config or
 // layout (see webui.cpp); it keeps other sites from triggering them.
-const WEB_HEADER = { "X-BMCoco-Web": "1" };
+const WEB_HEADER = { "X-BMSpectrum-Web": "1" };
 
 // ---- status ----
 

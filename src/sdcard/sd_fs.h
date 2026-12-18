@@ -17,7 +17,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMCoco. Paths may name a volume (a USB stick), and
+// Modified for BMSpectrum. Paths may name a volume (a USB stick), and
 // sd_path_space_kb(), from BMA800XL.
 //
 // sd_fs_fatfs.c implements this on the Pi with FatFs; tools/sdcard/
@@ -29,7 +29,7 @@
 //
 // File access on the SD card, for the code from BMC64: the web UI, the log
 // file and the Wi-Fi checks. Paths are absolute on the card
-// ("/bmcoco.cfg"); the card's volume is added here. A path that names its
+// ("/bmspectrum.cfg"); the card's volume is added here. A path that names its
 // own volume ("USB:/disks/x.dsk", a USB stick) is used as it is.
 //
 

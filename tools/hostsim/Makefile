@@ -6,43 +6,70 @@
 #
 
 ROOT := ../..
-XROAR := $(ROOT)/third_party/xroar
-include $(ROOT)/src/port/xroar.mk
+FUSE := $(ROOT)/third_party/fuse
+LIBSPECTRUM := $(ROOT)/third_party/libspectrum
+ZLIB := $(ROOT)/third_party/zlib
+BMSPECTRUM_PORT := $(ROOT)/src/port
+OUT := build
+FUSE_GEN := $(OUT)/fuse-gen
+include $(ROOT)/src/port/fuse.mk
 
-XROAR_VERSION := $(shell $(ROOT)/tools/xroar_version.sh)
+all: $(OUT)/bmspectrum_sim
 
 CC ?= cc
-# The simulator runs in a directory standing in for the SD card.
-CFLAGS = -O2 -g -std=gnu11 -DHAVE_CONFIG_H -I $(ROOT)/src/port -I $(XROAR) -I $(XROAR)/src \
-         -I $(XROAR)/portalib -DXROAR_VERSION=\"$(XROAR_VERSION)\" \
-         -DROMPATH=\"roms:.\" -DCONFPATH=\".\" \
-         -DBMCOCO_HOST_LIBC -Dregcomp=bmcoco_regcomp -Dregexec=bmcoco_regexec \
-         -Dregfree=bmcoco_regfree
+CFLAGS = -O2 -g -std=gnu11 -DBMSPECTRUM_HOST_LIBC
+# Third-party code: built as it is, its warnings left to its authors.
+QUIET = -w
 
-OUT := build
-OBJS := $(addprefix $(OUT)/portalib/,$(XROAR_PORTALIB_SRCS:.c=.o)) \
-        $(addprefix $(OUT)/xroar/,$(XROAR_SRCS:.c=.o)) \
-        $(OUT)/port/platform.o $(OUT)/port/joystick.o $(OUT)/port/menu.o \
-        $(OUT)/port/osd.o $(OUT)/port/activity.o $(OUT)/port/becker.o $(OUT)/port/cartbus.o $(OUT)/port/dwserver.o $(OUT)/port/hires.o $(OUT)/port/rs232.o $(OUT)/port/netcall.o $(OUT)/port/posix_extra.o \
-        $(OUT)/host_sim.o $(OUT)/live.o
+# The generated files, made once (and again when the generator changes).
+GEN_STAMP := $(FUSE_GEN)/.stamp
+$(GEN_STAMP): $(ROOT)/tools/gen_fuse.sh $(ROOT)/src/port/config/libspectrum/config.h
+	$(ROOT)/tools/gen_fuse.sh $(FUSE_GEN)
+	@touch $@
 
-all: $(OUT)/bmcoco_sim
+LIBSPECTRUM_OBJS := $(addprefix $(OUT)/libspectrum/,$(LIBSPECTRUM_SRCS:.c=.o)) \
+                    $(addprefix $(OUT)/libspectrum-gen/,$(LIBSPECTRUM_GEN_SRCS:.c=.o))
+FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
+             $(addprefix $(OUT)/fuse/,$(FUSE_COMPAT_UNIX_SRCS:.c=.o)) \
+             $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o)) \
+             $(foreach n,$(FUSE_SCALER_SIZES),$(OUT)/fuse/ui/scaler/scalers$(n).o)
+PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
+             joystick.o menu.o osd.o posix_extra.o unzip.o)
+ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
+OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
-$(OUT)/bmcoco_sim: $(OBJS)
+$(OUT)/bmspectrum_sim: $(OBJS)
 	$(CC) -o $@ $(OBJS) -lm
 
-$(OUT)/portalib/%.o: $(XROAR)/portalib/%.c $(ROOT)/src/port/config.h
+$(OUT)/libspectrum/%.o: $(LIBSPECTRUM)/%.c $(GEN_STAMP)
 	@mkdir -p $(dir $@)
-	@$(CC) $(CFLAGS) -w -c -o $@ $<
+	@$(CC) $(CFLAGS) $(QUIET) $(LIBSPECTRUM_INCLUDES) -c -o $@ $<
 
-$(OUT)/xroar/%.o: $(XROAR)/src/%.c $(ROOT)/src/port/config.h
+$(OUT)/zlib/%.o: $(ZLIB)/%.c
 	@mkdir -p $(dir $@)
-	@$(CC) $(CFLAGS) -w -c -o $@ $<
+	@$(CC) $(CFLAGS) $(QUIET) -c -o $@ $<
 
-$(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port/bmcoco.h \
-                 $(ROOT)/src/port/osd.h $(ROOT)/src/host.h
+$(OUT)/libspectrum-gen/%.o: $(GEN_STAMP)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter -c -o $@ $<
+	@$(CC) $(CFLAGS) $(QUIET) $(LIBSPECTRUM_INCLUDES) -c -o $@ $(FUSE_GEN)/libspectrum/$*.c
+
+$(OUT)/fuse/%.o: $(FUSE)/%.c $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -c -o $@ $<
+
+$(OUT)/fuse-gen/obj/%.o: $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
+
+$(OUT)/fuse/ui/scaler/scalers%.o: $(FUSE)/ui/scaler/scalers.c $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -DSCALER_DATA_SIZE=$$(( $* / 8 )) -c -o $@ $<
+
+$(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
+                 $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/osd.h $(ROOT)/src/host.h $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(FUSE_INCLUDES) -I $(BMSPECTRUM_PORT) \
+	      -c -o $@ $<
 
 $(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/host.h
 	@mkdir -p $(dir $@)

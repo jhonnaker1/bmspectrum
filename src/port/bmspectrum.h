@@ -1,0 +1,128 @@
+/*
+ * bmspectrum.h - shared declarations for BMSpectrum's port of Fuse.
+ *
+ * This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for the
+ * Raspberry Pi. See LICENSE for licensing details.
+ */
+
+#ifndef BMSPECTRUM_PORT_H_
+#define BMSPECTRUM_PORT_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifndef TRUE
+#define TRUE 1
+#endif
+#ifndef FALSE
+#define FALSE 0
+#endif
+
+/* USB HID usage codes (keyboard page) that BMSpectrum itself uses. */
+enum {
+	USAGE_A = 0x04,
+	USAGE_RETURN = 0x28, USAGE_ESCAPE = 0x29, USAGE_BACKSPACE = 0x2a,
+	USAGE_TAB = 0x2b, USAGE_SPACE = 0x2c,
+	USAGE_CAPS_LOCK = 0x39,
+	USAGE_F1 = 0x3a, USAGE_F10 = 0x43, USAGE_F11 = 0x44, USAGE_F12 = 0x45,
+	USAGE_PAUSE = 0x48, USAGE_HOME = 0x4a, USAGE_PAGEUP = 0x4b,
+	USAGE_DELETE = 0x4c, USAGE_END = 0x4d, USAGE_PAGEDOWN = 0x4e,
+	USAGE_RIGHT = 0x4f, USAGE_LEFT = 0x50, USAGE_DOWN = 0x51, USAGE_UP = 0x52,
+	USAGE_KP_ENTER = 0x58, USAGE_POWER = 0x66,
+	USAGE_LCTRL = 0xe0, USAGE_LSHIFT = 0xe1, USAGE_LALT = 0xe2, USAGE_LGUI = 0xe3,
+	USAGE_RCTRL = 0xe4, USAGE_RSHIFT = 0xe5, USAGE_RALT = 0xe6, USAGE_RGUI = 0xe7
+};
+
+/* Keys BMSpectrum keeps for itself; everything else goes to the Spectrum. */
+#define KEY_MENU   USAGE_F12
+#define KEY_TURBO  USAGE_F11
+#define KEY_RESET  USAGE_F10
+
+/* ---- platform.c ------------------------------------------------------------ */
+
+void bmspectrum_main(void);
+const char *bmspectrum_sd_root(void);
+/* NAME (a path from the SD card's root) as a full path. */
+void bmspectrum_sd_path(char *path, size_t size, const char *name);
+
+/* The emulator's frame buffer, for the on-screen display. */
+uint16_t *bmspectrum_framebuffer(int *pitch_px);
+/* Shows the on-screen display's 640x240 area (TRUE) or the emulator's
+   picture (FALSE). */
+void bmspectrum_osd_view(int on);
+/* The picture turned clockwise: 0, 90, 180 or 270 degrees (rotate). Set
+   returns FALSE if the change needs a reboot (to or from 90 or 270). */
+int bmspectrum_rotation(void);
+int bmspectrum_set_rotation(int degrees);
+
+/* Called while a menu waits: keeps sound fed and runs network requests. */
+void bmspectrum_idle(void);
+
+double bmspectrum_refresh_rate(void);
+double bmspectrum_machine_rate(void);
+int bmspectrum_vsync_locked(void);
+/* TRUE while frames take longer than the display's refresh and the clock
+   paces instead; and how long they take, in % of a refresh (the smoothed
+   average, and the most in the last 30 seconds). */
+int bmspectrum_overloaded(void);
+void bmspectrum_load(int *average, int *maximum);
+void bmspectrum_video_settings_changed(void);
+/* The display's resolution setting changed (the Pi 5). */
+void bmspectrum_display_mode_changed(void);
+void bmspectrum_sound_settings_changed(void);
+
+int bmspectrum_turbo(void);
+void bmspectrum_set_turbo(int on);
+
+/* The machine running, as Fuse describes it (for the web UI), or "". */
+const char *bmspectrum_machine_description(void);
+/* Names of the ROM files missing for the machine chosen, or NULL. */
+const char *bmspectrum_missing_roms(void);
+
+/* Opens a tape, snapshot, disk or cartridge, as Fuse's File, Open does. */
+int bmspectrum_open_file(const char *path);
+/* unzip.c: unpacks the first file in the .zip at ZIP_PATH that Fuse can
+   load into unzipped/ on the SD card, putting its path in OUT_PATH; FALSE
+   if there's none, or it can't. */
+int bmspectrum_unzip(const char *zip_path, char *out_path, size_t size);
+
+/* Copies LENGTH bytes of the Spectrum's memory, as the Z80 sees it, from
+   START. Returns 0 if it can't. */
+int bmspectrum_copy_memory(size_t start, size_t length, uint8_t *out);
+
+/* Reboot or power off, closing files first. */
+void bmspectrum_request_power(int power_off);
+/* Web UI requests waiting to be done; menus close for them. */
+int bmspectrum_pending_requests(void);
+
+/* ---- keymap.c -------------------------------------------------------------- */
+
+/* Fuse's key (input_key) for a USB HID usage code, or 0 (INPUT_KEY_NONE). */
+int bmspectrum_input_key(int usage);
+/* A key pressed or let go, to Fuse (typed characters with Shift). */
+void bmspectrum_key_event(int usage, int pressed);
+/* Fuse let go of every key (fuse_host_release_all). */
+void bmspectrum_keys_released(void);
+
+/* ---- joystick.c ------------------------------------------------------------ */
+
+/* Gamepads and GPIO joysticks to Fuse's joysticks 1 and 2: called once a
+   frame. */
+void bmspectrum_joysticks_frame(void);
+void bmspectrum_joystick_settings_changed(void);
+/* Fuse let go of every button (fuse_host_release_all): pressed again if
+   still held. */
+void bmspectrum_joysticks_released(void);
+/* Which gamepad (0-3, -1 none) feeds joystick N (0 or 1). */
+int bmspectrum_joystick_pad(int n);
+
+/* ---- menu.c ------------------------------------------------------------------ */
+
+void bmspectrum_menu(void);
+/* TRUE if the roms folder has every ROM machine ID (Fuse's) needs; if
+   not, their names in MISSING. */
+int bmspectrum_machine_roms(const char *id, char *missing, size_t size);
+/* Ejects the media on a USB stick pulled out; called once a second. */
+void bmspectrum_check_usb_sticks(void);
+
+#endif /* BMSPECTRUM_PORT_H_ */
