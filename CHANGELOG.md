@@ -7,8 +7,9 @@
 - Spectrum 16K, 48K, 128K, +2, +2A, +3, +3e and SE, and the Timex TC2048,
   TC2068 and TS2068, with their ROMs included; the Pentagon and Scorpion
   with ROMs of your own
-- Tapes, snapshots, and +3 and +D disks (read only), also in .zip and .gz
-  archives
+- Tapes, snapshots, and +3 and +D disks, also in .zip and .gz archives
+- What a program saves to a +3 or +D disk is written to its file two seconds
+  later; the disk as it was is kept as `.bak`
 - Tapes load themselves, and fast
 - USB gamepads and joysticks on the GPIO header as Kempston, Sinclair,
   Cursor, Fuller or Timex joysticks

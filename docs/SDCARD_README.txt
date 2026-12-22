@@ -19,8 +19,9 @@ Home (or Select+Start) for the menu. Joysticks in the menu changes that.
 Put your files in the tapes, snapshots and disks folders (or anywhere).
 They can be in .zip archives.
 
-BMSpectrum can't save yet: disks are read only, and what a program saves
-to tape isn't kept.
+What a program saves to a +3 or +D disk is written to the disk's file two
+seconds later: wait for "Saved" on the screen before switching off. The
+disk as it was is kept as .bak. What a program saves to tape isn't kept.
 
 Video is 720p at 60 Hz, which every display takes. A Spectrum runs at 50
 Hz: on a Pi Zero, 2 or 3 scrolling is smoother with hdmi_mode=19 in

@@ -678,10 +678,11 @@ int bmspectrum_copy_memory(size_t start, size_t length, uint8_t *out)
 /* ---- Files ------------------------------------------------------------------- */
 
 /* Fuse's questions while a file opens, answered as BMSpectrum's users
-   would want without being asked: a changed disk or hard disk is written
-   back to its file (as it is when changed anyway), a tape recorded onto is
-   not saved, both sides of a disk are loaded, and a snapshot's joystick is
-   joystick 1. */
+   would want without being asked: a changed hard disk is written back to
+   its file, a tape recorded onto is not saved, both sides of a disk are
+   loaded, and a snapshot's joystick is joystick 1. Changed disks were
+   saved before (bmspectrum_save_disks); one that couldn't be is let go, as
+   Fuse's own saving could spoil its file. */
 static fuse_host_operation_result answer_open(fuse_open_request *request)
 {
 	static const fuse_host_joystick joystick1 = FUSE_HOST_JOYSTICK_1;
@@ -690,9 +691,7 @@ static fuse_host_operation_result answer_open(fuse_open_request *request)
 	case FUSE_OPEN_SAVE_TAPE:
 		return fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
 	case FUSE_OPEN_SAVE_FLOPPY:
-		return fuse_host_answer_disk_eject(id, request->detail.floppy.has_save_target
-		                                   ? FUSE_MEDIA_DECISION_SAVE
-		                                   : FUSE_MEDIA_DECISION_DISCARD, NULL, request);
+		return fuse_host_answer_disk_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL, request);
 	case FUSE_OPEN_MERGE_FLOPPY:
 		return fuse_host_answer_disk_merge(id, 1);
 	case FUSE_OPEN_MAP_JOYSTICK:
@@ -724,6 +723,7 @@ int bmspectrum_open_file(const char *path)
 		say("BMSpectrum: unzipped %s", unzipped);
 		return bmspectrum_open_file(unzipped);
 	}
+	bmspectrum_save_disks();
 	/* A +D disk (.mgt; .img is the +D's too) needs the +D fitted. */
 	if (dot != NULL && (strcasecmp(dot, ".mgt") == 0 || strcasecmp(dot, ".img") == 0))
 		bmspectrum_enable_plusd();
@@ -738,6 +738,7 @@ int bmspectrum_open_file(const char *path)
 		return FALSE;
 	}
 	say("BMSpectrum: opened %s", path);
+	bmspectrum_disk_opened(path);
 	return TRUE;
 }
 
@@ -800,6 +801,7 @@ static void handle_requests(void)
 		int power_off = request_power;
 		request_power = -1;
 		say("%s", power_off ? "Shutting down" : "Rebooting");
+		bmspectrum_save_disks();
 		sync_files();
 		host_tcp_close_all();
 		if (power_off)
@@ -819,8 +821,9 @@ void bmspectrum_idle(void)
 	feed_silence();
 	if (now - last_sync_time >= 1.0) {
 		last_sync_time = now;
-		sync_files();
 		bmspectrum_check_usb_sticks();
+		bmspectrum_disks_tick();
+		sync_files();
 	}
 	if (request_power >= 0)
 		handle_requests();
@@ -1137,8 +1140,9 @@ void bmspectrum_main(void)
 		now = host_time();
 		if (now - last_second >= 1.0) {
 			last_second = now;
-			sync_files();
 			bmspectrum_check_usb_sticks();
+			bmspectrum_disks_tick();
+			sync_files();
 			show_network_address();
 			ao_corrections = 0;
 		}

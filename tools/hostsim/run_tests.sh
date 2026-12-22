@@ -67,7 +67,7 @@ run() {
     local name=$1 cmdline=$2 script=$3 refresh=${4:-60}
     mkdir -p "$OUT/$name/roms"
     cp "$ROMS"/*.rom "$OUT/$name/roms/"
-    cp "$FILES"/test.* "$OUT/$name/"
+    cp "$FILES"/* "$OUT/$name/"
     (cd "$OUT/$name" && printf "$script" | env $ENV BMSPECTRUM_REFRESH=$refresh \
         BMSPECTRUM_CMDLINE="root=. $cmdline" "$SIM" > log.txt 2>&1)
 }
@@ -238,6 +238,67 @@ check_screen zlib zip.scr "^ZIP OK$" "a snapshot in a .zip runs"
 check_screen zlib gz.scr "^TAPE OK$" "a gzipped tape loads and runs"
 run snap128 "machine=128" "200 run test.sna\n260 $DUMP sna.scr\n261 quit\n"
 check_screen snap128 sna.scr "^SNA OK$" "a 48K snapshot opened on a 128 runs"
+
+echo "Saving to disk"
+# savedisk NAME FILE SCRIPT: opens FILE on a +3, resets it (the disk stays
+# in), chooses +3 BASIC, types a program, and saves it to the disk.
+savedisk() {
+    run "$1" "machine=plus3" "200 run $2\n$(keys 600 10 $K_F10)$(keys 900 15 $K_DOWN $K_ENTER)1000 type 10 print 6*7\\\\n\n1200 type save \"a:x\"\\\\n\n$3"
+}
+unchanged() { cmp -s "$FILES/$2" "$OUT/$1/$2"; }
+savedisk disk blank.dsk "1500 $DUMP a.scr\n1800 quit\n"
+check_log disk "Saved blank.dsk" "a disk saved to is written to its file by itself"
+if unchanged disk blank.dsk; then
+    fail disk "blank.dsk hasn't changed"
+elif ! cmp -s "$FILES/blank.dsk" "$OUT/disk/blank.dsk.bak"; then
+    fail disk "blank.dsk.bak isn't the disk as it was"
+elif ls "$OUT/disk/" | grep -q saving; then
+    fail disk "a temporary file is left"
+else
+    pass "disk: the disk as it was is kept as .bak, and nothing else is left"
+fi
+# With a .bak already there, that one stays.
+mkdir -p "$OUT/diskagain" && echo "first" > "$OUT/diskagain/blank.dsk.bak"
+savedisk diskagain blank.dsk "1800 quit\n"
+if ! unchanged diskagain blank.dsk && cmp -s "$OUT/disk/blank.dsk" "$OUT/diskagain/blank.dsk" \
+    && [ "$(cat "$OUT/diskagain/blank.dsk.bak")" = first ]; then
+    pass "diskagain: a disk saved again leaves the first .bak"
+else
+    fail diskagain "the disk wasn't saved, or its .bak was replaced"
+fi
+# Another start, with the disk the last one wrote.
+mkdir -p "$OUT/diskload/roms" && cp "$ROMS"/*.rom "$OUT/diskload/roms/" && cp "$OUT/disk/blank.dsk" "$OUT/diskload/saved.dsk"
+(cd "$OUT/diskload" && printf "200 run saved.dsk\n$(keys 600 10 $K_F10)$(keys 900 15 $K_DOWN $K_ENTER)1000 type load \"a:x\"\\\\n\n1500 type \\\\n\n1600 type run\\\\n\n1750 $DUMP a.scr\n1800 quit\n" | \
+    BMSPECTRUM_CMDLINE="root=. machine=plus3" "$SIM" > log.txt 2>&1)
+check_screen diskload a.scr "^42$" "the program saved loads from it, and runs"
+if ls "$OUT/diskload" | grep -q bak; then
+    fail diskload "a disk only read was written"
+else
+    pass "diskload: a disk only read isn't written"
+fi
+# The Spectrum has written to the disk by frame 1410 or so; a reboot, a machine change and another
+# file each come before the two seconds are up.
+for how in "reboot:1450 webui reboot\n" "file:1450 run test.sna\n" "shutdown:1450 key 102 1\n1453 key 102 0\n"; do
+    savedisk "disk${how%%:*}" blank.dsk "${how#*:}1600 quit\n"
+    if ! unchanged "disk${how%%:*}" blank.dsk && grep -A9 -E "Web UI: starting test.sna|Rebooting|Shutting down" "$OUT/disk${how%%:*}/log.txt" | grep -q "Saved blank.dsk"; then
+        pass "disk${how%%:*}: a changed disk is saved first"
+    else
+        fail "disk${how%%:*}" "the change was lost, or saved too soon for this test"
+    fi
+done
+# Disks that can't be saved: the Spectrum is told so, and their files stay.
+for disk in odd deleted; do
+    savedisk "disk$disk" $disk.dsk "1500 $DUMP a.scr\n1800 quit\n"
+    check_screen "disk$disk" a.scr "Disk is write protected" "a disk that a .dsk can't hold as Fuse writes it is write protected"
+    if unchanged "disk$disk" $disk.dsk; then pass "disk$disk: its file is untouched"; else fail "disk$disk" "its file changed"; fi
+done
+savedisk diskzip diskzip.zip "1500 $DUMP a.scr\n1800 quit\n"
+check_screen diskzip a.scr "Disk is write protected" "a disk in a .zip is write protected"
+# A stick pulled out with a change not yet saved.
+mkdir -p "$OUT/diskusb/usb" && cp "$FILES/blank.dsk" "$OUT/diskusb/usb/"
+ENV="BMSPECTRUM_USB=1" savedisk diskusb usb/blank.dsk "1450 usb 1 0\n1600 quit\n"
+check_log diskusb "Not saved: .*blank.dsk: its USB stick was removed" "a stick pulled out too soon: its disk is ejected"
+if cmp -s "$FILES/blank.dsk" "$OUT/diskusb/usb/blank.dsk"; then pass "diskusb: its file is untouched"; else fail diskusb "its file changed"; fi
 
 echo "Sound"
 ENV="BMSPECTRUM_SIM_WAV=sound.wav" run beep "machine=128" "${BASIC128}260 type beep 1,0\\\\n\n450 audio\n451 quit\n"

@@ -86,6 +86,22 @@ int bmspectrum_open_file(const char *path);
    if there's none, or it can't. */
 int bmspectrum_unzip(const char *zip_path, char *out_path, size_t size);
 
+/* ---- disks.c ----------------------------------------------------------------- */
+
+/* Saves disks the Spectrum changed, once they have been left alone for two
+   seconds: called every second. */
+void bmspectrum_disks_tick(void);
+/* Saves them now: before anything that would lose them. */
+void bmspectrum_save_disks(void);
+/* The file at PATH was opened: if it is a disk that couldn't be saved, it
+   is write protected. */
+void bmspectrum_disk_opened(const char *path);
+/* Ejects disks whose files are under ROOT (a USB stick that is gone),
+   without saving them. Returns how many. */
+int bmspectrum_eject_disks_from(const char *root);
+
+/* ---- platform.c, again --------------------------------------------------------- */
+
 /* Copies LENGTH bytes of the Spectrum's memory, as the Z80 sees it, from
    START. Returns 0 if it can't. */
 int bmspectrum_copy_memory(size_t start, size_t length, uint8_t *out);

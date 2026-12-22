@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 #include <libspectrum.h>
@@ -53,6 +54,10 @@ static int loadable(const char *name)
 {
 	libspectrum_id_t type;
 	libspectrum_class_t class;
+	const char *dot = strrchr(name, '.');
+	/* There are two kinds of .dsk, which only the contents tell apart. */
+	if (dot != NULL && strcasecmp(dot, ".dsk") == 0)
+		return TRUE;
 	if (libspectrum_identify_file_raw(&type, name, NULL, 0) != LIBSPECTRUM_ERROR_NONE
 	    || libspectrum_identify_class(&class, type) != LIBSPECTRUM_ERROR_NONE)
 		return FALSE;

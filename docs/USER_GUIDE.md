@@ -6,9 +6,8 @@ seconds.
 
 ## What it can't do yet
 
-- **Save.** Every disk is write protected, so software can't write to it, and
-  what a program saves to tape isn't kept. There is no saving of snapshots
-  either.
+- **Save to tape, or save a snapshot.** What a program saves to tape isn't
+  kept. Saving to disk works (see Saving to disk).
 - **Use a mouse**, a printer, or the interfaces Fuse has besides the +D and
   the joysticks: there is no menu for them.
 - It has not been run on a real Raspberry Pi yet, only in a simulator on a
@@ -87,6 +86,29 @@ set `traps=0` in `cmdline.txt`, which has the ROM load them in real time.
 
 To load a tape by hand, choose *Insert a Tape* in *Tape*, close the menu, and
 type `LOAD ""` (on a 48K: **J**, then **Ctrl+P** twice, and Enter).
+
+### Saving to disk
+
+What the Spectrum writes to a +3 or +D disk goes into the disk's file by
+itself: about two seconds after the Spectrum stops writing, and before a
+reboot, a shut down, a change of machine or another file is opened. `Saved`
+and the file's name show on the screen. Wait for that before you switch the Pi
+off or pull a USB stick out.
+
+The first time, the disk as it was is kept beside it with `.bak` added to its
+name. To go back to it, delete the disk and take the `.bak` off the name.
+
+If the power goes just as a disk is being replaced, its file may be missing.
+The new one is then beside it, with `.saving` in its name: rename it.
+
+Some disks are write protected, and the Spectrum's software says so when it
+tries to write:
+
+- disks in a `.zip` or `.gz` archive: unpack them first
+- disks that a file of the same type can't hold as BMSpectrum would write it:
+  copy protected ones, and `.dsk` files with tracks of different kinds
+- `.fdi`, `.scl` and `.td0` files
+- files marked read only on the SD card or USB stick
 
 ## Machines
 
@@ -349,5 +371,5 @@ the machine in *Machine* first.
 own controls menu. Kempston is BMSpectrum's choice for joystick 1; if the game
 hasn't got it, choose one it has in *Joysticks*.
 
-**A program says the disk is write protected**: BMSpectrum's disks are read
-only for now.
+**A program says the disk is write protected**: it is one that can't be
+saved; see Saving to disk. Use another disk for what you save.

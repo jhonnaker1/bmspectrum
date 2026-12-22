@@ -34,8 +34,8 @@ acknowledgements.
 - Optional Ethernet or Wi-Fi with BMC64's web UI: manage the SD card from a
   browser and start programs
 
-It can't save yet: disks are read only, and what a program saves to tape
-isn't kept.
+Programs can save to +3 and +D disks. What a program saves to tape isn't kept
+yet, and there is no saving of snapshots.
 
 ## ROMs
 

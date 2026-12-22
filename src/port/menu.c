@@ -113,8 +113,8 @@ static int on_stick(int n, const char *path)
 }
 
 /* Called once a second. When a stick is pulled out (or swapped), the tape
-   loaded from it is ejected. Fuse has a snapshot or cartridge in memory,
-   and they stay. */
+   and disks loaded from it are ejected. Fuse has a snapshot or cartridge in
+   memory, and they stay. */
 void bmspectrum_check_usb_sticks(void)
 {
 	int n;
@@ -129,6 +129,9 @@ void bmspectrum_check_usb_sticks(void)
 			tape_name[0] = '\0';
 			osd_notify("USB stick removed: its tape ejected");
 		}
+		if (usb_seen[n] != 0 && host_usb_root(n) != NULL
+		    && bmspectrum_eject_disks_from(host_usb_root(n)) > 0)
+			osd_notify("USB stick removed: its disk ejected");
 		usb_seen[n] = stick;
 	}
 }
@@ -375,6 +378,7 @@ static int machine_menu(void)
 		osd_message(text, TRUE);
 		return FALSE;
 	}
+	bmspectrum_save_disks();
 	if (fuse_host_select_machine(machines[chosen].id) != FUSE_HOST_OPERATION_OK) {
 		/* Fuse can't go on after a failed change: start again. */
 		save_setting("machine", machines[chosen].id);

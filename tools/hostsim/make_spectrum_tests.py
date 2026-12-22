@@ -16,6 +16,13 @@
 #                        what is in an archive by its contents, so not a
 #                        .sna or .sp: they have no header)
 #   test.tap.gz          test.tap, compressed with gzip
+#   blank.dsk            an empty, formatted +3 disk
+#   odd.dsk              the same with a track of 8 sectors, not 9, which
+#                        Fuse can read but not write as a .dsk
+#   deleted.dsk          the same as blank.dsk with a "deleted" mark on a
+#                        sector, which Fuse writes to a .dsk without saying
+#                        that it leaves the mark out
+#   diskzip.zip          blank.dsk in a .zip archive
 #
 # This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for the
 # Raspberry Pi. See LICENSE for licensing details.
@@ -155,6 +162,29 @@ def write_tap_gz(path, tap_path):
         out.write(gzip.compress(f.read(), mtime=0))
 
 
+def write_dsk(path, odd_track=None, deleted=False):
+    """A +3 disk: 40 tracks of 9 sectors of 512 bytes, all 0xe5 (empty).
+    An extended .dsk, whose tracks can differ, if ODD_TRACK has 8 or one
+    sector is marked DELETED."""
+    extended = odd_track is not None or deleted
+    tracks, sizes = [], []
+    for track in range(40):
+        sectors = 8 if track == odd_track else 9
+        head = b'Track-Info\r\n'.ljust(16, b'\0') + bytes([track, 0, 0, 0, 2, sectors, 0x2a, 0xe5])
+        for sector in range(1, sectors + 1):
+            head += bytes([track, 0, sector, 2, 0, 0x40 if deleted and (track, sector) == (30, 1) else 0])
+            head += struct.pack('<H', 512 if extended else 0)
+        data = head.ljust(256, b'\0') + b'\xe5' * (512 * sectors)
+        tracks.append(data)
+        sizes.append(len(data) >> 8)
+    if not extended:
+        info = b'MV - CPCEMU Disk-File\r\nDisk-Info\r\n'.ljust(48, b'\0') + struct.pack('<BBH', 40, 1, 0x1300)
+    else:
+        info = b'EXTENDED CPC DSK File\r\nDisk-Info\r\n'.ljust(48, b'\0') + bytes([40, 1, 0, 0]) + bytes(sizes)
+    with open(path, 'wb') as f:
+        f.write(info.ljust(256, b'\0') + b''.join(tracks))
+
+
 def main():
     out, rom_path = sys.argv[1], sys.argv[2]
     rom = open(rom_path, 'rb').read()
@@ -167,6 +197,11 @@ def main():
     write_szx(os.path.join(out, 'test.szx'), rom)
     write_zip(os.path.join(out, 'test.zip'), rom)
     write_tap_gz(os.path.join(out, 'test.tap.gz'), os.path.join(out, 'test.tap'))
+    write_dsk(os.path.join(out, 'blank.dsk'))
+    write_dsk(os.path.join(out, 'odd.dsk'), odd_track=30)
+    write_dsk(os.path.join(out, 'deleted.dsk'), deleted=True)
+    with zipfile.ZipFile(os.path.join(out, 'diskzip.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+        z.write(os.path.join(out, 'blank.dsk'), 'inzip.dsk')
 
 
 if __name__ == '__main__':

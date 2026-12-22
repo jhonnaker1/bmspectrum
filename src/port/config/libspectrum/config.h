@@ -47,6 +47,7 @@
 #define HAVE_UNLINK 1
 #define HAVE_FSEEKO 1
 #define HAVE_FTELLO 1
+#define HAVE_ACCESS 1
 
 /* WAV tapes are read by libspectrum's own code. */
 #define WAV_INTERNAL_PCM 1

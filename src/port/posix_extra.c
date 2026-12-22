@@ -19,6 +19,7 @@
  */
 
 #include <sys/types.h>
+#include <errno.h>
 #include <regex.h>
 #include <stdlib.h>
 #include <string.h>
@@ -449,12 +450,18 @@ char *bmspectrum_basename(char *path)
 	return slash != NULL ? slash + 1 : path;
 }
 
-/* Everything on the SD card can be read and written. */
+/* Everything on the SD card can be read, and written unless it has FAT's
+   read only attribute. */
 int access(const char *path, int mode)
 {
 	struct stat st;
-	(void) mode;
-	return stat(path, &st);
+	if (stat(path, &st) != 0)
+		return -1;
+	if ((mode & W_OK) && !(st.st_mode & S_IWUSR)) {
+		errno = EACCES;
+		return -1;
+	}
+	return 0;
 }
 
 #endif

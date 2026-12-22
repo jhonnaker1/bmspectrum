@@ -46,7 +46,7 @@ FUSE_LIB := $(BUILD)/libfuse.a
 OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
        src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
        src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
-       src/port/unzip.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
+       src/port/unzip.o src/port/disks.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
        src/webui/webui_machine.o src/webui/webui_assets.o \
