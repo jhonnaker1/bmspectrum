@@ -263,7 +263,7 @@ void HandleStatus(CSocket *socket) {
   ThrottledField(throttled, sizeof(throttled));
 
   // What this machine's web UI can do (webui_machine.h).
-  char caps[256];
+  char caps[512];
   if (WebUiMachineCapsJson(caps, sizeof(caps)) < 0) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;

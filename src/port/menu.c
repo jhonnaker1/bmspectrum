@@ -55,7 +55,7 @@ static int reboot_needed;
 static char browse_dir[256];
 
 /* The tape last opened (Fuse doesn't say). */
-static char tape_name[256];
+static char tape_name[512];
 
 /* ---- Settings ---------------------------------------------------------- */
 
@@ -390,7 +390,7 @@ static int machine_menu(void)
 
 static const char *pad_name(int n)
 {
-	static char text[2][24];
+	static char text[2][32];
 	int pad = bmspectrum_joystick_pad(n);
 	if (pad < 0)
 		return "None";

@@ -37,15 +37,16 @@ extern "C" const char *bmspectrum_machine_description(void);
 
 namespace {
 
-// What XRoar can start directly (xroar_load_file_by_type): disk images,
-// tapes, cartridges and machine code programs.
+// What Fuse can open (bmspectrum_open_file): tapes, snapshots, disks,
+// cartridges, and any of them in a .zip or .gz archive.
 const char *const kRunTypes[] = {
-    "dsk", "vdk", "jvc", "os9", "dmk", "cas", "c10", "k7", "ccc", "rom",
-    "bin", "hex", "s19", 0,
+    "tap", "tzx", "pzx", "csw", "wav", "z80", "sna", "szx", "sp", "snp",
+    "zxs", "slt", "rzx", "dsk", "trd", "scl", "udi", "fdi", "td0", "mgt",
+    "img", "opd", "mdr", "dck", "zip", "gz", 0,
 };
 
 const WebUiMachine kMachine = {
-    "/xroar.conf", kRunTypes,
+    "/bmspectrum.cfg", kRunTypes,
 };
 
 char Lower(char c) {
@@ -74,7 +75,7 @@ boolean WebUiMachineCanRun(const char *ext) {
 }
 
 int WebUiMachineCapsJson(char *out, unsigned size) {
-  char run[128];
+  char run[384];
   unsigned used = 0;
   for (const char *const *type = kMachine.run_types; *type != 0; type++) {
     int n = snprintf(run + used, sizeof(run) - used, "%s\"%s\"",

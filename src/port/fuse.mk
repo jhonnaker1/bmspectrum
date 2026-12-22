@@ -74,7 +74,6 @@ FUSE_SRCS := \
 	sound/output_mixer.c sound/source_synths.c sound/speaker_filter.c \
 	sound/tv_filter.c sound/ula_filter.c \
 	timer/timer.c timer/native.c \
-	ui/scaler/scaler.c ui/scaler/snes_ntsc.c \
 	z80/z80.c z80/z80_debugger_variables.c z80/z80_ops.c \
 	ui.c menu.c uimedia.c ui/no_widget.c
 
@@ -87,8 +86,7 @@ FUSE_COMPAT_UNIX_SRCS := \
 # Made by tools/gen_fuse.sh, in $(FUSE_GEN)/fuse.
 FUSE_GEN_SRCS := settings.c ui/null/options.c debugger/commandy.c debugger/commandl.c
 
-# ui/scaler/scalers.c is built twice, for 16 and 32 bit pixels.
-FUSE_SCALER_SIZES := 16 32
+# Fuse's picture scalers (ui/scaler/) are left out: src/port/noscaler.c.
 
 # Include folders, in this order: the generated files first, then the
 # sources. Fuse and libspectrum each have their own config.h.

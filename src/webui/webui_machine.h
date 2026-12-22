@@ -39,7 +39,7 @@ struct WebUiMachine {
 
 const WebUiMachine *WebUiMachineGet(void);
 
-// The machine running, as XRoar describes it ("Tandy CoCo 3 (NTSC)"), or ""
+// The machine running, as Fuse names it ("Spectrum 128K"), or ""
 // before one has started.
 const char *WebUiMachineName(void);
 

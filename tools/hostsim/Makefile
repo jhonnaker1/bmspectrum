@@ -31,10 +31,9 @@ LIBSPECTRUM_OBJS := $(addprefix $(OUT)/libspectrum/,$(LIBSPECTRUM_SRCS:.c=.o)) \
                     $(addprefix $(OUT)/libspectrum-gen/,$(LIBSPECTRUM_GEN_SRCS:.c=.o))
 FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse/,$(FUSE_COMPAT_UNIX_SRCS:.c=.o)) \
-             $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o)) \
-             $(foreach n,$(FUSE_SCALER_SIZES),$(OUT)/fuse/ui/scaler/scalers$(n).o)
+             $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
-             joystick.o menu.o osd.o posix_extra.o unzip.o)
+             joystick.o menu.o osd.o posix_extra.o unzip.o noscaler.o)
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
 OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
@@ -60,10 +59,6 @@ $(OUT)/fuse/%.o: $(FUSE)/%.c $(GEN_STAMP)
 $(OUT)/fuse-gen/obj/%.o: $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
-
-$(OUT)/fuse/ui/scaler/scalers%.o: $(FUSE)/ui/scaler/scalers.c $(GEN_STAMP)
-	@mkdir -p $(dir $@)
-	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -DSCALER_DATA_SIZE=$$(( $* / 8 )) -c -o $@ $<
 
 $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
                  $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/osd.h $(ROOT)/src/host.h $(GEN_STAMP)

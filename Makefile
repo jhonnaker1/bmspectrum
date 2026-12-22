@@ -22,19 +22,31 @@ include $(CIRCLEHOME)/Config.mk
 
 BMSPECTRUM_VERSION ?= $(shell tools/version.sh --semver)
 BMSPECTRUM_GIT ?= $(shell tools/version.sh --git)
-XROAR := third_party/xroar
-XROAR_VERSION := $(shell tools/xroar_version.sh)
 
-include src/port/xroar.mk
-
+# Fuse, libspectrum and zlib (unmodified submodules), and the files
+# tools/gen_fuse.sh makes from them. The source lists are in
+# src/port/fuse.mk, shared with the PC simulator (tools/hostsim).
+FUSE := third_party/fuse
+LIBSPECTRUM := third_party/libspectrum
+ZLIB := third_party/zlib
+BMSPECTRUM_PORT := src/port
 BUILD := build
-XROAR_OBJS := $(addprefix $(BUILD)/portalib/,$(XROAR_PORTALIB_SRCS:.c=.o)) \
-              $(addprefix $(BUILD)/xroar/,$(XROAR_SRCS:.c=.o))
-XROAR_LIB := $(BUILD)/libxroar.a
+FUSE_GEN := $(BUILD)/fuse-gen
+FUSE_VERSION := $(shell sed -n 's/^\#define VERSION "\(.*\)"/\1/p' src/port/config/fuse/config.h)
+
+include src/port/fuse.mk
+
+FUSE_OBJS := $(addprefix $(BUILD)/zlib/,$(ZLIB_SRCS:.c=.o)) \
+             $(addprefix $(BUILD)/libspectrum/,$(LIBSPECTRUM_SRCS:.c=.o)) \
+             $(addprefix $(BUILD)/libspectrum-gen/,$(LIBSPECTRUM_GEN_SRCS:.c=.o)) \
+             $(addprefix $(BUILD)/fuse/,$(FUSE_SRCS:.c=.o)) \
+             $(addprefix $(BUILD)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
+FUSE_LIB := $(BUILD)/libfuse.a
 
 OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
-       src/port/platform.o src/port/joystick.o src/port/menu.o src/port/osd.o \
-       src/port/activity.o src/port/becker.o src/port/cartbus.o src/port/dwserver.o src/port/hires.o src/port/rs232.o src/port/netcall.o src/port/posix_extra.o src/port/fswrap.o \
+       src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
+       src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
+       src/port/unzip.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
        src/webui/webui_machine.o src/webui/webui_assets.o \
@@ -74,38 +86,69 @@ INCLUDE := $(CIRCLE_STDLIB_INCLUDES) $(INCLUDE) -I $(CIRCLEHOME)/addon/fatfs
 LDFLAGS += --wrap=stat
 
 VERSION_DEFINES = -DBMSPECTRUM_VERSION=\"$(BMSPECTRUM_VERSION)\" \
-                  -DBMSPECTRUM_GIT=\"$(BMSPECTRUM_GIT)\" -DXROAR_VERSION=\"$(XROAR_VERSION)\"
+                  -DBMSPECTRUM_GIT=\"$(BMSPECTRUM_GIT)\" -DFUSE_VERSION=\"$(FUSE_VERSION)\"
 CFLAGS += $(VERSION_DEFINES)
 CPPFLAGS += $(VERSION_DEFINES)
 
-# The port's C files include XRoar headers, and src/port/config.h must be
-# found before anything else called config.h.
-#
-# XRoar's serialisation code (serialise.h) picks a type with _Generic and
-# expects int32_t to be int, as on most hosts. arm-none-eabi makes it long,
-# also 32 bits; making it int for XRoar's code changes nothing else.
-XROAR_INCLUDE = -DHAVE_CONFIG_H -I src/port -I $(XROAR) -I $(XROAR)/src -I $(XROAR)/portalib \
-                -U__INT32_TYPE__ -D__INT32_TYPE__=int \
-                -U__UINT32_TYPE__ '-D__UINT32_TYPE__=unsigned int'
-src/port/%.o src/port/%.d: CFLAGS += $(XROAR_INCLUDE) -std=gnu11
+# The generated files (libspectrum.h, Fuse's settings and options, the
+# menu font...), made with the Mac's or PC's own compiler and Perl.
+GEN_STAMP := $(FUSE_GEN)/.stamp
+$(GEN_STAMP): tools/gen_fuse.sh src/port/config/libspectrum/config.h
+	@echo "  GEN   $(FUSE_GEN)"
+	@CC= CFLAGS= tools/gen_fuse.sh $(FUSE_GEN)
+	@touch $@
 
-# XRoar itself: compiled into build/ so the submodule stays clean.
-XROAR_CFLAGS = $(XROAR_INCLUDE) -std=gnu11 -w
+# circle-stdlib's Config.mk puts libstdc++'s headers first, for C too, and
+# its stdatomic.h is C++ only: C files get GCC's own, through this folder.
+C_INCLUDE := $(BUILD)/c-include
+$(C_INCLUDE)/stdatomic.h: third_party/circle-stdlib/Config.mk
+	@mkdir -p $(dir $@)
+	@echo '#include "$(subst ",,$(STDDEF_INCPATH))/stdatomic.h"' > $@
+$(GEN_STAMP): $(C_INCLUDE)/stdatomic.h
 
-$(BUILD)/xroar/%.o: $(XROAR)/src/%.c src/port/config.h
+# The port's C files include Fuse's headers; Fuse and libspectrum each
+# have their own config.h (src/port/config).
+C_FIXES := -I $(C_INCLUDE) -include src/port/config/circle_c.h
+src/port/%.o src/port/%.d: CFLAGS += $(C_FIXES) $(FUSE_INCLUDES) -I src/port -std=gnu11
+$(OBJS): $(GEN_STAMP)
+$(FUSE_OBJS) $(filter src/port/%.o,$(OBJS)): src/port/config/circle_c.h
+# Their dependency files too, which make writes first: made before the
+# generated headers exist, they would name them as missing files.
+$(patsubst %.o,%.d,$(filter src/port/%.o,$(OBJS))): $(GEN_STAMP)
+
+# Fuse, libspectrum and zlib: compiled into build/ so the submodules stay
+# clean, their warnings left to their authors.
+THIRD_PARTY_CFLAGS = $(C_FIXES) -std=gnu11 -w
+
+$(BUILD)/zlib/%.o: $(ZLIB)/%.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	@$(CC) $(CFLAGS) $(XROAR_CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) $(THIRD_PARTY_CFLAGS) -c -o $@ $<
 
-$(BUILD)/portalib/%.o: $(XROAR)/portalib/%.c src/port/config.h
+$(BUILD)/libspectrum/%.o: $(LIBSPECTRUM)/%.c $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	@$(CC) $(CFLAGS) $(XROAR_CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) $(THIRD_PARTY_CFLAGS) $(LIBSPECTRUM_INCLUDES) -c -o $@ $<
 
-$(XROAR_LIB): $(XROAR_OBJS)
+$(BUILD)/libspectrum-gen/%.o: $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@echo "  CC    $(FUSE_GEN)/libspectrum/$*.c"
+	@$(CC) $(CFLAGS) $(THIRD_PARTY_CFLAGS) $(LIBSPECTRUM_INCLUDES) -c -o $@ $(FUSE_GEN)/libspectrum/$*.c
+
+$(BUILD)/fuse/%.o: $(FUSE)/%.c $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@echo "  CC    $<"
+	@$(CC) $(CFLAGS) $(THIRD_PARTY_CFLAGS) $(FUSE_INCLUDES) -c -o $@ $<
+
+$(BUILD)/fuse-gen/obj/%.o: $(GEN_STAMP)
+	@mkdir -p $(dir $@)
+	@echo "  CC    $(FUSE_GEN)/fuse/$*.c"
+	@$(CC) $(CFLAGS) $(THIRD_PARTY_CFLAGS) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
+
+$(FUSE_LIB): $(FUSE_OBJS)
 	@echo "  AR    $@"
 	@rm -f $@
-	@$(AR) cr $@ $(XROAR_OBJS)
+	@$(AR) cr $@ $(FUSE_OBJS)
 
 # The web UI's pages are compiled in. Regenerate them when they change.
 WEBUI_ASSETS = $(shell find src/webui/assets -type f)
@@ -113,15 +156,15 @@ src/webui/webui_assets.c: $(WEBUI_ASSETS) tools/gen_webui_assets.py
 	@echo "  GEN   $@"
 	@python3 tools/gen_webui_assets.py
 
-# XRoar's configure writes config.h at its top level, which would be picked
-# up instead of src/port/config.h. It must not exist in the submodule.
+# Fuse's and libspectrum's configure write config.h at their top levels,
+# which would be picked up instead of src/port/config's. They must not
+# exist in the submodules.
 check-submodule:
-	@if [ -f $(XROAR)/config.h ]; then \
-		echo "Remove $(XROAR)/config.h (generated by XRoar's configure)"; \
-		exit 1; \
-	fi
+	@for f in $(FUSE)/config.h $(LIBSPECTRUM)/config.h; do \
+		if [ -f $$f ]; then echo "Remove $$f (generated by configure)"; exit 1; fi; \
+	done
 
-$(TARGET).img: check-submodule $(XROAR_LIB)
+$(TARGET).img: check-submodule $(FUSE_LIB)
 
 ifneq ($(filter 4 5,$(RASPPI)),)
 VIDEOCORE_LIBS :=
@@ -135,7 +178,7 @@ VIDEOCORE_LIBS := \
 	$(CIRCLEHOME)/addon/linux/liblinuxemu.a
 endif
 
-LIBS := $(XROAR_LIB) \
+LIBS := $(FUSE_LIB) \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libm.a \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libc.a \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libcirclenewlib.a \

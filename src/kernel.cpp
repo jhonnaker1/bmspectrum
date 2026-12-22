@@ -202,7 +202,7 @@ bool CKernel::Initialize(void) {
   }
   mLogger.RegisterPanicHandler(PanicHandler);
   mLogger.Write(FromKernel, LogNotice, "BMSpectrum " BMSPECTRUM_VERSION " (" BMSPECTRUM_GIT
-                ", XRoar " XROAR_VERSION ")");
+                ", Fuse " FUSE_VERSION ")");
 
   if (!mTimer.Initialize()) {
     return false;
@@ -262,7 +262,7 @@ bool CKernel::Initialize(void) {
   const char *audio_out = mOptions.Get("audio_out", "auto");
 
   // Full scale: the volume (volume= in cmdline.txt and the menu) is
-  // XRoar's, so it can change while running.
+  // BMSpectrum's own, so it can change while running.
   const int volume = 100;
 
 #if RASPPI >= 4

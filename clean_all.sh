@@ -29,7 +29,7 @@
 # --keep-sdcard keeps build/sdcard, so build_sdcard.sh can clean between
 # boards while it fills the card.
 #
-# Cleans everything: the kernel, the compiled XRoar library, the SD card
+# Cleans everything: the kernel, the compiled Fuse library, the SD card
 # staging folder, and the third party builds inside circle-stdlib (which is
 # also reset to its pinned revision, undoing src/patches/).
 #
