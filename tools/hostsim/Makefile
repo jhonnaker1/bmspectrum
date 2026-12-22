@@ -33,7 +33,7 @@ FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse/,$(FUSE_COMPAT_UNIX_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
-             joystick.o menu.o osd.o posix_extra.o unzip.o disks.o noscaler.o)
+             joystick.o menu.o osd.o posix_extra.o unzip.o disks.o tapes.o noscaler.o)
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
 OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 

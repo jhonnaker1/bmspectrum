@@ -214,14 +214,14 @@ export async function rebootNow() {
 }
 
 async function doReboot() {
-  if (!confirm("Reboot BMSpectrum now? Changed disks are saved first; any other unsaved emulator state will be lost.")) return;
+  if (!confirm("Reboot BMSpectrum now? Changed disks and tapes are saved first; any other unsaved emulator state will be lost.")) return;
   await rebootNow();
 }
 
 async function doShutdown() {
   if (!confirm(
     "Shut down BMSpectrum now?\n\n" +
-    "Changed disks are saved first. Any other unsaved emulator state is lost, " +
+    "Changed disks and tapes are saved first. Any other unsaved emulator state is lost, " +
     "and BMSpectrum stays off until its power is switched off and on again.")) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;

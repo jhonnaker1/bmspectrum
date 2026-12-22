@@ -10,6 +10,7 @@
 #define BMSPECTRUM_UI_H_
 
 #include <stdint.h>
+#include <libspectrum.h>
 
 /* Where Fuse draws the Spectrum's picture (RGB565, PITCH pixels a line). */
 void bmspectrum_ui_set_buffer(uint16_t *buffer, int pitch, int w, int h);
@@ -24,6 +25,11 @@ const char *bmspectrum_ui_machine_name(void);
 
 /* platform.c: the picture's size changed (another machine). */
 void bmspectrum_picture_changed(void);
+/* tapes.c: the Spectrum saved BLOCK to tape; and another tape is in, or
+   none. */
+void bmspectrum_tape_block_saved(libspectrum_tape_block *block);
+void bmspectrum_tape_changed(void);
+
 /* platform.c: Fuse's status bar: the tape, disks and so on (ui_statusbar_item
    and ui_statusbar_state, as ints). */
 void bmspectrum_status(int item, int state);

@@ -99,6 +99,25 @@ void bmspectrum_disk_opened(const char *path);
 /* Ejects disks whose files are under ROOT (a USB stick that is gone),
    without saving them. Returns how many. */
 int bmspectrum_eject_disks_from(const char *root);
+/* Puts the file TEMP in the place of the one at PATH, which is kept as .bak
+   if KEEP and there is no .bak yet. */
+int bmspectrum_replace_file(const char *temp, const char *path, int keep);
+
+/* ---- tapes.c ----------------------------------------------------------------- */
+
+/* Saves what the Spectrum saved to tape, two seconds after: called every
+   second. */
+void bmspectrum_tape_tick(void);
+/* Saves it now. */
+void bmspectrum_save_tape(void);
+/* Around opening any file: if that puts a tape in, what is saved from then
+   on goes into the file at PATH, if it can. */
+void bmspectrum_tape_opening(void);
+void bmspectrum_tape_opened(const char *path);
+/* Where it goes, or "" for a new tape on the SD card. */
+const char *bmspectrum_tape_file(void);
+/* Its USB stick was pulled out. */
+void bmspectrum_tape_file_gone(void);
 
 /* ---- platform.c, again --------------------------------------------------------- */
 

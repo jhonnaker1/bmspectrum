@@ -19,6 +19,7 @@ them:
 | `src/port/keymap.c`, `joystick.c`, `menu.c`, `osd.c` | Keyboard, joysticks and the menu |
 | `src/port/unzip.c` | Choosing the file to open in a `.zip` |
 | `src/port/disks.c` | Saving changed disks to their files. It uses Fuse's own headers (`disk.h`, `drive.h`, `fdd.h`) |
+| `src/port/tapes.c` | Keeping what the ROM's SAVE writes to tape |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
 | `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |
 

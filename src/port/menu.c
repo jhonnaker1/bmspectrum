@@ -122,8 +122,12 @@ void bmspectrum_check_usb_sticks(void)
 		unsigned stick = host_usb_stick(n);
 		if (stick == usb_seen[n])
 			continue;
-		if (usb_seen[n] != 0 && tape_name[0] != '\0' && on_stick(n, tape_name)) {
+		if (usb_seen[n] != 0 && (on_stick(n, tape_name)
+		                         || on_stick(n, bmspectrum_tape_file()))) {
 			fuse_media_decision_id id = 0;
+			/* What was saved to it and isn't in its file yet goes to
+			   a new tape on the SD card. */
+			bmspectrum_tape_file_gone();
 			if (fuse_host_request_tape_eject(&id) == FUSE_HOST_OPERATION_NEEDS_DECISION)
 				fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
 			tape_name[0] = '\0';
@@ -229,6 +233,9 @@ static void tape_menu(void)
 				{"Tape", present ? (tape_name[0] ? base_name(tape_name) : "inserted")
 				                 : "none", OSD_ITEM_LABEL, -1},
 				{"", present ? where : NULL, OSD_ITEM_LABEL, -1},
+				{"SAVE goes to", bmspectrum_tape_file()[0]
+				                 ? base_name(bmspectrum_tape_file())
+				                 : "a new tape", OSD_ITEM_LABEL, -1},
 				{"", NULL, OSD_ITEM_LABEL, -1},
 				{"Insert a Tape", NULL, OSD_ITEM_SUBMENU, T_INSERT},
 				{playing ? "Stop" : "Play", NULL, 0, T_PLAY},
@@ -247,12 +254,15 @@ static void tape_menu(void)
 			switch (chosen) {
 			case T_INSERT:
 				if (browse("Insert a Tape", tape_exts, path, sizeof path)) {
-					fuse_host_operation_result r = fuse_host_insert_tape_file(path, &id);
+					fuse_host_operation_result r;
+					bmspectrum_tape_opening();
+					r = fuse_host_insert_tape_file(path, &id);
 					if (r == FUSE_HOST_OPERATION_NEEDS_DECISION)
 						r = fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
-					if (r == FUSE_HOST_OPERATION_OK)
+					if (r == FUSE_HOST_OPERATION_OK) {
 						snprintf(tape_name, sizeof tape_name, "%s", path);
-					else
+						bmspectrum_tape_opened(path);
+					} else
 						osd_message("Fuse could not open that tape.", TRUE);
 				}
 				break;

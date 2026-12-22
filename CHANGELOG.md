@@ -10,6 +10,8 @@
 - Tapes, snapshots, and +3 and +D disks, also in .zip and .gz archives
 - What a program saves to a +3 or +D disk is written to its file two seconds
   later; the disk as it was is kept as `.bak`
+- What a program saves to tape goes on the end of the `.tap` or `.tzx` that is
+  in, or on a new tape in the `tapes` folder
 - Tapes load themselves, and fast
 - USB gamepads and joysticks on the GPIO header as Kempston, Sinclair,
   Cursor, Fuller or Timex joysticks

@@ -266,8 +266,10 @@ int ui_statusbar_update_speed(float speed) { (void) speed; return 0; }
 int ui_tape_browser_update(ui_tape_browser_update_type change,
                            libspectrum_tape_block *block)
 {
-	(void) change;
-	(void) block;
+	if (change == UI_TAPE_BROWSER_NEW_BLOCK && block != NULL)
+		bmspectrum_tape_block_saved(block);
+	else if (change == UI_TAPE_BROWSER_NEW_TAPE)
+		bmspectrum_tape_changed();
 	return 0;
 }
 int ui_widgets_reset(void) { return 0; }

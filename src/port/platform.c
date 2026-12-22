@@ -679,9 +679,9 @@ int bmspectrum_copy_memory(size_t start, size_t length, uint8_t *out)
 
 /* Fuse's questions while a file opens, answered as BMSpectrum's users
    would want without being asked: a changed hard disk is written back to
-   its file, a tape recorded onto is not saved, both sides of a disk are
-   loaded, and a snapshot's joystick is joystick 1. Changed disks were
-   saved before (bmspectrum_save_disks); one that couldn't be is let go, as
+   its file, both sides of a disk are loaded, and a snapshot's joystick is
+   joystick 1. Changed tapes (tapes.c) and disks (disks.c) were saved
+   before; a disk that couldn't be is let go, as
    Fuse's own saving could spoil its file. */
 static fuse_host_operation_result answer_open(fuse_open_request *request)
 {
@@ -724,6 +724,7 @@ int bmspectrum_open_file(const char *path)
 		return bmspectrum_open_file(unzipped);
 	}
 	bmspectrum_save_disks();
+	bmspectrum_tape_opening();
 	/* A +D disk (.mgt; .img is the +D's too) needs the +D fitted. */
 	if (dot != NULL && (strcasecmp(dot, ".mgt") == 0 || strcasecmp(dot, ".img") == 0))
 		bmspectrum_enable_plusd();
@@ -739,6 +740,7 @@ int bmspectrum_open_file(const char *path)
 	}
 	say("BMSpectrum: opened %s", path);
 	bmspectrum_disk_opened(path);
+	bmspectrum_tape_opened(path);
 	return TRUE;
 }
 
@@ -802,6 +804,7 @@ static void handle_requests(void)
 		request_power = -1;
 		say("%s", power_off ? "Shutting down" : "Rebooting");
 		bmspectrum_save_disks();
+		bmspectrum_save_tape();
 		sync_files();
 		host_tcp_close_all();
 		if (power_off)
@@ -823,6 +826,7 @@ void bmspectrum_idle(void)
 		last_sync_time = now;
 		bmspectrum_check_usb_sticks();
 		bmspectrum_disks_tick();
+		bmspectrum_tape_tick();
 		sync_files();
 	}
 	if (request_power >= 0)
@@ -1142,6 +1146,7 @@ void bmspectrum_main(void)
 			last_second = now;
 			bmspectrum_check_usb_sticks();
 			bmspectrum_disks_tick();
+			bmspectrum_tape_tick();
 			sync_files();
 			show_network_address();
 			ao_corrections = 0;

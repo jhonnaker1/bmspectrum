@@ -200,12 +200,30 @@ static const char *write_beside(disk_t *d, const char *path, char *temp, size_t 
 	return NULL;
 }
 
+int bmspectrum_replace_file(const char *temp, const char *path, int keep)
+{
+	char bak[PATH_SIZE + 16];
+	struct stat st;
+	/* FatFs doesn't rename a file over another. */
+	snprintf(bak, sizeof bak, "%s.bak", path);
+	keep = keep && stat(bak, &st) != 0;
+	if ((keep ? rename(path, bak) : remove(path)) != 0) {
+		remove(temp);
+		return FALSE;
+	}
+	if (rename(temp, path) != 0) {
+		if (keep)
+			rename(bak, path);
+		return FALSE;
+	}
+	return TRUE;
+}
+
 static int save_disk(disk_t *d)
 {
 	const char *path = d->filename, *why;
-	char temp[PATH_SIZE], bak[PATH_SIZE];
+	char temp[PATH_SIZE];
 	struct stat st;
-	int first;
 	if (path == NULL)
 		return FALSE;
 	/* Gone, or a USB stick changed: not to be put somewhere else. */
@@ -218,19 +236,8 @@ static int save_disk(disk_t *d)
 		report("Can't save", path, why, TRUE);
 		return FALSE;
 	}
-	/* TEMP's name is longer, so this fits. FatFs doesn't rename a file
-	   over another. */
-	snprintf(bak, sizeof bak, "%s.bak", path);
-	first = stat(bak, &st) != 0;
-	if ((first ? rename(path, bak) : remove(path)) != 0) {
-		remove(temp);
+	if (!bmspectrum_replace_file(temp, path, TRUE)) {
 		report("Can't save", path, "the old file can't be replaced", TRUE);
-		return FALSE;
-	}
-	if (rename(temp, path) != 0) {
-		if (first)
-			rename(bak, path);
-		report("Can't save", path, "the new file can't be renamed", TRUE);
 		return FALSE;
 	}
 	report("Saved", path, NULL, TRUE);

@@ -300,6 +300,62 @@ ENV="BMSPECTRUM_USB=1" savedisk diskusb usb/blank.dsk "1450 usb 1 0\n1600 quit\n
 check_log diskusb "Not saved: .*blank.dsk: its USB stick was removed" "a stick pulled out too soon: its disk is ejected"
 if cmp -s "$FILES/blank.dsk" "$OUT/diskusb/usb/blank.dsk"; then pass "diskusb: its file is untouched"; else fail diskusb "its file changed"; fi
 
+echo "Saving to tape"
+# savetape NAME FILE SCRIPT: opens FILE (if any) on a 48K, then types a
+# program (P is PRINT) and saves it to tape (S is SAVE; Enter starts it).
+savetape() {
+    run "$1" "machine=48" "${2:+200 run $2\n}900 type 10 p 6*7\\\\n\n1050 type s \"x\"\\\\n\n1150 type \\\\n\n$3"
+}
+# added NAME FILE: FILE is longer than it was, and begins as it did
+added() {
+    local size=$(wc -c < "$FILES/$2")
+    [ "$(wc -c < "$OUT/$1/$2")" -gt "$size" ] && head -c "$size" "$OUT/$1/$2" | cmp -s - "$FILES/$2"
+}
+savetape tape "" "1500 quit\n"
+check_log tape "Saved to tape .*tapes/saved-1.tap" "with no tape in, SAVE makes a new one"
+# Another start: it loads and runs, and a second program goes after it.
+mkdir -p "$OUT/tapeload/tapes"
+cp "$OUT/tape/tapes/saved-1.tap" "$OUT/tapeload/tapes/" 2>/dev/null
+run tapeload "machine=48" "200 run tapes/saved-1.tap\n700 type r\\\\n\n800 $DUMP a.scr\n900 type s \"y\"\\\\n\n1000 type \\\\n\n1400 quit\n"
+check_screen tapeload a.scr "^42$" "the program saved loads from it, and runs"
+if cmp -s <(cat "$OUT/tape/tapes/saved-1.tap" "$OUT/tape/tapes/saved-1.tap" | wc -c) <(wc -c < "$OUT/tapeload/tapes/saved-1.tap") \
+    && cmp -s "$OUT/tape/tapes/saved-1.tap" "$OUT/tapeload/tapes/saved-1.tap.bak"; then
+    pass "tapeload: a second program goes on the same tape, and .bak is the first"
+else
+    fail tapeload "the second program isn't on the tape, or its .bak is wrong"
+fi
+for file in test.tap test.tzx; do
+    name=tape${file#test.}
+    savetape "$name" $file "1500 quit\n"
+    if added "$name" $file && cmp -s "$FILES/$file" "$OUT/$name/$file.bak" && [ ! -d "$OUT/$name/tapes" ]; then
+        pass "$name: SAVE adds to the end of the $file that is in"
+    else
+        fail "$name" "$file wasn't added to, or its .bak is wrong"
+    fi
+done
+savetape tapegz test.tap.gz "1500 quit\n"
+check_log tapegz "Saved to tape .*tapes/saved-1.tap" "with an archive in, SAVE makes a new tape"
+if unchanged tapegz test.tap.gz; then pass "tapegz: the archive is untouched"; else fail tapegz "the archive changed"; fi
+# Before the two seconds are up: a reboot, and another tape put in.
+for how in "reboot:1250 webui reboot\n" "file:1250 run test.tzx\n"; do
+    name=tape${how%%:*}
+    savetape "$name" test.tap "${how#*:}1400 quit\n"
+    if added "$name" test.tap && unchanged "$name" test.tzx; then
+        pass "$name: what was saved is kept, on the tape that was in"
+    else
+        fail "$name" "what was saved is lost, or on the wrong tape"
+    fi
+done
+# The tape's USB stick is pulled out: the SD card has it instead.
+mkdir -p "$OUT/tapeusb/usb" && cp "$FILES/test.tap" "$OUT/tapeusb/usb/"
+ENV="BMSPECTRUM_USB=1" savetape tapeusb usb/test.tap "1250 usb 1 0\n1500 quit\n"
+check_log tapeusb "Saved to tape .*tapes/saved-1.tap" "a stick pulled out too soon: what was saved goes to the SD card"
+if cmp -s "$FILES/test.tap" "$OUT/tapeusb/usb/test.tap"; then pass "tapeusb: its file is untouched"; else fail tapeusb "its file changed"; fi
+# A file that is read only stays as it is.
+mkdir -p "$OUT/tapero/tapes" && cp "$FILES/test.tap" "$OUT/tapero/tapes/ro.tap" && chmod a-w "$OUT/tapero/tapes/ro.tap"
+savetape tapero tapes/ro.tap "1500 quit\n"
+check_log tapero "Saved to tape .*tapes/saved-1.tap" "with a read only tape in, SAVE makes a new one"
+
 echo "Sound"
 ENV="BMSPECTRUM_SIM_WAV=sound.wav" run beep "machine=128" "${BASIC128}260 type beep 1,0\\\\n\n450 audio\n451 quit\n"
 check_tone beep 261.6 "BEEP 1,0 is middle C"

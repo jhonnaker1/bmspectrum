@@ -6,8 +6,8 @@ seconds.
 
 ## What it can't do yet
 
-- **Save to tape, or save a snapshot.** What a program saves to tape isn't
-  kept. Saving to disk works (see Saving to disk).
+- **Save a snapshot.** Saving to tape and to disk works (see Saving to tape and
+  Saving to disk).
 - **Use a mouse**, a printer, or the interfaces Fuse has besides the +D and
   the joysticks: there is no menu for them.
 - It has not been run on a real Raspberry Pi yet, only in a simulator on a
@@ -86,6 +86,35 @@ set `traps=0` in `cmdline.txt`, which has the ROM load them in real time.
 
 To load a tape by hand, choose *Insert a Tape* in *Tape*, close the menu, and
 type `LOAD ""` (on a 48K: **J**, then **Ctrl+P** twice, and Enter).
+
+### Saving to tape
+
+`SAVE` works as on a Spectrum, but in an instant: type `SAVE "name"` (on a 48K:
+**S**, then the name in quotes), press Enter, and press Enter again at `Start
+tape, then press any key`. Games that save with the ROM, as most do, work the
+same way.
+
+About two seconds later it is written to the SD card or USB stick, and `Saved
+to` and the file's name show on the screen. Wait for that before you switch the
+Pi off.
+
+- With a `.tap` or `.tzx` tape in, it goes on the end of that tape. What was on
+  the tape isn't touched, and the first time, the tape as it was is kept with
+  `.bak` added to its name.
+- With no tape in, or one that can't be added to (from a `.zip` or `.gz`,
+  another type, marked read only, or on a USB stick you have pulled out), it
+  goes on a new tape in the SD card's `tapes` folder: `saved-1.tap`,
+  `saved-2.tap` and so on. What you save next goes on the same tape.
+
+*Tape* in the menu shows where `SAVE` goes. To start a new tape, choose *Eject*
+there first. To load what you saved, choose *Rewind* there and type `LOAD
+"name"`, or open the tape's file.
+
+A +3 saves to disk unless you type `SAVE "t:"` first (and `LOAD "t:"` to load
+from tape).
+
+Programs that save in a way of their own, without the ROM, can't have it kept,
+and nothing is kept with `traps=0` in `cmdline.txt`.
 
 ### Saving to disk
 
