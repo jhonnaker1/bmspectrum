@@ -3,8 +3,9 @@
 ## Fuse and libspectrum
 
 Fuse and its library libspectrum are git submodules in `third_party/fuse` and
-`third_party/libspectrum`, pinned to the commits of releases 1.10.2 and
-1.9.0. They are used unmodified; everything specific to BMSpectrum is outside
+`third_party/libspectrum`, pinned to commits of 2026-12-22 (`a87fd971`)
+and 2026-12-20 (`1ca38c0`), a little after releases 1.10.2 and 1.9.0, for their
+fixes. They are used unmodified; everything specific to BMSpectrum is outside
 them:
 
 | File | What it holds |
@@ -23,6 +24,8 @@ them:
 | `src/port/peripherals.c` | The *Peripherals* menu's interfaces, mouse and printer. It uses Fuse's `periph.h`, `settings.h` and `machine.h` |
 | `src/port/drives.c` | Saving microdrives and hard disks. It uses the headers in Fuse's `peripherals/ide` |
 | `src/port/snapshots.c` | Save Snapshot |
+| `src/port/screen_capture.c`, `screen_capture_name.c` | PNG screen captures, on zlib |
+| `src/port/web_requests.c` | What the web UI asks for, done between frames: inserting, ejecting, screen captures |
 | `src/port/hdmimode.c` | *Refresh Rate* on the Pi Zero, 2 and 3 |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
 | `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |
@@ -70,7 +73,7 @@ newlib: `circle_c.h` renames Fuse's `disk_write()`, which FatFs also has.
 
 ## zlib
 
-zlib is a submodule in `third_party/zlib`, pinned to 1.3.1. BMSpectrum builds
+zlib is a submodule in `third_party/zlib`, pinned to 1.4. BMSpectrum builds
 only inflating and deflating, without the `gz*` file functions
 (`ZLIB_SRCS` in `src/port/fuse.mk`). To update it, check out the new tag, run
 the tests, and change the version in `sdcard/licenses/zlib.txt` and

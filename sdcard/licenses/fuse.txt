@@ -2,7 +2,7 @@ Fuse and libspectrum
 ====================
 
 BMSpectrum's emulation is Fuse 1.10.2, the Free Unix Spectrum Emulator,
-with its library libspectrum 1.9.0
+with its library libspectrum 1.9.0, both with later fixes
 (https://fuse-emulator.sourceforge.net/), built into the kernels with
 BMSpectrum's own user interface, sound output and timing (src/port/). The
 menus use Fuse's font. Their notice, as in their source files:

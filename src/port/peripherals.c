@@ -50,7 +50,7 @@ struct interface {
 #define SETTING(name) offsetof(settings_info, name)
 #define FIELD(s, offset) (*(int *) ((char *) (s) + (offset)))
 
-#define MAX_INTERFACES 7
+#define MAX_INTERFACES 8
 static const struct {
 	const char *option;
 	struct interface choice[MAX_INTERFACES + 1];
@@ -73,6 +73,7 @@ static const struct {
 		{"zxmmc", "ZXMMC (+3)", NULL, PERIPH_TYPE_ZXMMC, SETTING(zxmmc_enabled)},
 		{"zxcf", "ZXCF", NULL, PERIPH_TYPE_ZXCF, SETTING(zxcf_active)},
 		{"zxatasp", "ZXATASP", NULL, PERIPH_TYPE_ZXATASP, SETTING(zxatasp_active)},
+		{"nemoide", "Nemo IDE (ZX-BUS)", NULL, PERIPH_TYPE_NEMOIDE, SETTING(nemoide_active)},
 		{NULL, NULL, NULL, PERIPH_TYPE_UNKNOWN, 0}}},
 	{"sound_box", {
 		{"none", "None", NULL, PERIPH_TYPE_UNKNOWN, 0},

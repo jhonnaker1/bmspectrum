@@ -43,6 +43,7 @@
 #include "fusecfg.h"
 #include "osd.h"
 #include "peripherals.h"
+#include "web_requests.h"
 
 #ifndef BMSPECTRUM_VERSION
 #define BMSPECTRUM_VERSION "dev"
@@ -156,7 +157,7 @@ static const char *const tape_exts[] = {
 	"tap", "tzx", "pzx", "csw", "wav", "spc", "sta", "ltp", NULL
 };
 
-static int tape_present(void)
+int bmspectrum_tape_present(void)
 {
 	fuse_tape_info *info = NULL;
 	int present = FALSE;
@@ -191,6 +192,14 @@ static int browse(const char *title, const char *const exts[], char *path, size_
 	return osd_browse(title, browse_dir, sizeof(browse_dir), exts, path, size);
 }
 
+void bmspectrum_menu_opened(const char *path, int had_tape)
+{
+	/* An archive's contents are known only by what they did: a tape
+	   appearing. */
+	if (is_tape(path) || (is_archive(path) && !had_tape && bmspectrum_tape_present()))
+		snprintf(tape_name, sizeof tape_name, "%s", path);
+}
+
 /* Opens a tape (which then loads itself), snapshot, disk or cartridge. */
 static int open_file(void)
 {
@@ -198,15 +207,12 @@ static int open_file(void)
 	int had_tape;
 	if (!browse("Open a File", open_exts, path, sizeof(path)))
 		return FALSE;
-	had_tape = tape_present();
+	had_tape = bmspectrum_tape_present();
 	if (!bmspectrum_open_file(path)) {
 		osd_message("Fuse could not open that file.", TRUE);
 		return FALSE;
 	}
-	/* An archive's contents are known only by what they did: a tape
-	   appearing. */
-	if (is_tape(path) || (is_archive(path) && !had_tape && tape_present()))
-		snprintf(tape_name, sizeof tape_name, "%s", path);
+	bmspectrum_menu_opened(path, had_tape);
 	return TRUE;
 }
 
@@ -236,6 +242,31 @@ static int save_snapshot(void)
 }
 
 /* ---- Tape -------------------------------------------------------------------- */
+
+int bmspectrum_insert_tape(const char *path)
+{
+	fuse_media_decision_id id = 0;
+	fuse_host_operation_result r;
+	bmspectrum_tape_opening();
+	r = fuse_host_insert_tape_file(path, &id);
+	if (r == FUSE_HOST_OPERATION_NEEDS_DECISION)
+		r = fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
+	if (r != FUSE_HOST_OPERATION_OK)
+		return FALSE;
+	snprintf(tape_name, sizeof tape_name, "%s", path);
+	bmspectrum_tape_opened(path);
+	bmspectrum_snapshot_opened(path);
+	return TRUE;
+}
+
+void bmspectrum_eject_tape(void)
+{
+	fuse_media_decision_id id = 0;
+	bmspectrum_stop_recording();
+	if (fuse_host_request_tape_eject(&id) == FUSE_HOST_OPERATION_NEEDS_DECISION)
+		fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
+	tape_name[0] = '\0';
+}
 
 /* TRUE once recording: the menu closes, for the program to save. */
 static int tape_menu(void)
@@ -280,22 +311,11 @@ static int tape_menu(void)
 			};
 			int chosen = osd_menu("Tape", items, sizeof items / sizeof items[0], &sel);
 			char path[512];
-			fuse_media_decision_id id = 0;
 			switch (chosen) {
 			case T_INSERT:
-				if (browse("Insert a Tape", tape_exts, path, sizeof path)) {
-					fuse_host_operation_result r;
-					bmspectrum_tape_opening();
-					r = fuse_host_insert_tape_file(path, &id);
-					if (r == FUSE_HOST_OPERATION_NEEDS_DECISION)
-						r = fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
-					if (r == FUSE_HOST_OPERATION_OK) {
-						snprintf(tape_name, sizeof tape_name, "%s", path);
-						bmspectrum_tape_opened(path);
-						bmspectrum_snapshot_opened(path);
-					} else
-						osd_message("Fuse could not open that tape.", TRUE);
-				}
+				if (browse("Insert a Tape", tape_exts, path, sizeof path)
+				    && !bmspectrum_insert_tape(path))
+					osd_message("Fuse could not open that tape.", TRUE);
 				break;
 			case T_PLAY:
 				if (playing)
@@ -315,10 +335,7 @@ static int tape_menu(void)
 					osd_message("Fuse can't record now.", TRUE);
 				break;
 			case T_EJECT:
-				bmspectrum_stop_recording();
-				if (fuse_host_request_tape_eject(&id) == FUSE_HOST_OPERATION_NEEDS_DECISION)
-					fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
-				tape_name[0] = '\0';
+				bmspectrum_eject_tape();
 				break;
 			case T_FAST:
 				save_setting("fastload", setting_on("fastload", TRUE) ? "0" : "1");
@@ -531,16 +548,16 @@ static void joysticks_menu(void)
 /* ---- Peripherals ---------------------------------------------------------- */
 
 static const char *const periph_options[] = {"disk_interface", "hard_disk", "sound_box"};
-static const char *const periph_ids[PERIPH_GROUPS][8] = {
+static const char *const periph_ids[PERIPH_GROUPS][9] = {
 	{"none", "plusd", "disciple", "beta128", "opus", "didaktik80"},
-	{"none", "simpleide", "divide", "divmmc", "zxmmc", "zxcf", "zxatasp"},
+	{"none", "simpleide", "divide", "divmmc", "zxmmc", "zxcf", "zxatasp", "nemoide"},
 	{"none", "melodik", "fuller", "specdrum", "uspeech"},
 };
 
 static void choose_interface_of(int group, const char *title)
 {
-	static char names[8][40];
-	const char *choices[9];
+	static char names[9][40];
+	const char *choices[10];
 	char missing[160];
 	int now = bmspectrum_periph_choice(group), i, n;
 	for (n = 0; bmspectrum_periph_name(group, n) != NULL; n++) {
@@ -612,6 +629,19 @@ static void microdrive_menu(int n)
 	}
 }
 
+int bmspectrum_choose_hard_disk(const char *path)
+{
+	bmspectrum_eject_hard_disk();
+	save_setting("hard_disk_image", path);
+	return bmspectrum_attach_hard_disk();
+}
+
+void bmspectrum_forget_hard_disk(void)
+{
+	bmspectrum_eject_hard_disk();
+	save_setting("hard_disk_image", "");
+}
+
 static void hard_disk_menu(void)
 {
 	static const char *const exts[] = {"hdf", NULL};
@@ -619,16 +649,12 @@ static void hard_disk_menu(void)
 	char path[512];
 	switch (osd_choose("Hard Disk Image", choices, 0)) {
 	case 0:
-		if (!browse("Hard Disk Image", exts, path, sizeof path))
-			break;
-		bmspectrum_eject_hard_disk();
-		save_setting("hard_disk_image", path);
-		if (!bmspectrum_attach_hard_disk())
+		if (browse("Hard Disk Image", exts, path, sizeof path)
+		    && !bmspectrum_choose_hard_disk(path))
 			osd_message("Fuse could not open that image.", TRUE);
 		break;
 	case 1:
-		bmspectrum_eject_hard_disk();
-		save_setting("hard_disk_image", "");
+		bmspectrum_forget_hard_disk();
 		break;
 	default:
 		break;
@@ -656,16 +682,18 @@ static int peripherals_menu(void)
 	       P_SWAP, P_SPEED, P_PRINTER, P_SOUND };
 	int sel = 0;
 	for (;;) {
-		const char *image = host_option("hard_disk_image", "");
 		const char *button = bmspectrum_button_name();
 		const char *mdr1 = bmspectrum_microdrive_file(0), *mdr2 = bmspectrum_microdrive_file(1);
 		int mouse = bmspectrum_periph_on(PERIPH_MOUSE);
 		char value[PERIPH_GROUPS][48], speed[12];
+		/* A copy: the web UI can change it while the menu is open. */
+		char image[512];
 		int n_items, k, n, g;
 		for (g = 0; g < PERIPH_GROUPS; g++)
 			snprintf(value[g], sizeof value[g], "%s%s",
 			         bmspectrum_periph_name(g, bmspectrum_periph_choice(g)),
 			         bmspectrum_periph_fitted(g) ? "" : " (off)");
+		snprintf(image, sizeof image, "%s", host_option("hard_disk_image", ""));
 		snprintf(speed, sizeof speed, "%d%%", host_option_int("mouse_speed", 100));
 		struct osd_item items[] = {
 			{"Disk", value[PERIPH_DISK], OSD_ITEM_SUBMENU, P_DISK},
@@ -713,6 +741,52 @@ static int peripherals_menu(void)
 		default: return FALSE;
 		}
 	}
+}
+
+/* ---- For the web UI -------------------------------------------------------- */
+
+static void copy_name(char *dst, size_t size, const char *src)
+{
+	snprintf(dst, size, "%s", src != NULL ? src : "");
+}
+
+/* What is in the machine: the drives it has now, and what is in them. */
+void bmspectrum_media_read(struct bmspectrum_media *media)
+{
+	int controller, slot, i;
+	memset(media, 0, sizeof *media);
+	for (controller = FUSE_DISK_CONTROLLER_PLUS3; controller <= FUSE_DISK_CONTROLLER_DIDAKTIK;
+	     controller++)
+		for (slot = 0; slot < BMSPECTRUM_MEDIA_SLOTS; slot++) {
+			fuse_disk_drive_info *info = NULL;
+			if (fuse_host_copy_disk_drive_info(controller, slot, &info)
+			    == FUSE_HOST_OPERATION_OK && info != NULL
+			    && info->available && info->enabled
+			    && media->drives < BMSPECTRUM_MEDIA_DRIVES) {
+				struct bmspectrum_media_drive *d = &media->drive[media->drives++];
+				size_t length;
+				d->unit = controller * BMSPECTRUM_MEDIA_SLOTS + slot;
+				copy_name(d->name, sizeof d->name, info->name);
+				length = strlen(d->name);
+				if (length > 0 && d->name[length - 1] == ':')
+					d->name[length - 1] = '\0';
+				d->loaded = info->loaded;
+				copy_name(d->path, sizeof d->path, info->filename);
+			}
+			fuse_disk_drive_info_free(info);
+		}
+	if (bmspectrum_interface1_fitted())
+		media->microdrives = BMSPECTRUM_MEDIA_MICRODRIVES;
+	for (i = 0; i < media->microdrives; i++)
+		copy_name(media->microdrive[i], sizeof media->microdrive[i],
+		          bmspectrum_microdrive_file(i));
+	media->tape_present = bmspectrum_tape_present();
+	if (media->tape_present)
+		copy_name(media->tape, sizeof media->tape, tape_name);
+	if (bmspectrum_hard_disk_file(media->hard_disk, sizeof media->hard_disk))
+		copy_name(media->hard_disk_interface, sizeof media->hard_disk_interface,
+		          bmspectrum_periph_name(PERIPH_HARD_DISK,
+		                                 bmspectrum_periph_choice(PERIPH_HARD_DISK)));
 }
 
 /* ---- Video -------------------------------------------------------------- */
@@ -937,6 +1011,29 @@ static void sound_menu(void)
 
 /* ---- Network --------------------------------------------------------------- */
 
+/* The time zones offered: every whole hour from UTC-12 to UTC+14, and the
+   zones a half or three quarters of an hour off (Newfoundland, India,
+   Nepal, Myanmar, central Australia, the Chatham Islands...), in minutes
+   east of UTC (the timezone option). */
+static const int time_zones[] = {
+	-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180,
+	-120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420,
+	480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840,
+};
+#define TIME_ZONES ((int) (sizeof time_zones / sizeof time_zones[0]))
+
+/* "UTC", "UTC+10" or "UTC+5:30". */
+static void time_zone_name(char *text, size_t size, int minutes)
+{
+	int a = minutes < 0 ? -minutes : minutes;
+	if (minutes == 0)
+		snprintf(text, size, "UTC");
+	else if (a % 60 == 0)
+		snprintf(text, size, "UTC%c%d", minutes < 0 ? '-' : '+', a / 60);
+	else
+		snprintf(text, size, "UTC%c%d:%02d", minutes < 0 ? '-' : '+', a / 60, a % 60);
+}
+
 /* The Wi-Fi network: its name, and its password (8 to 63 characters,
    written in quotes) or a key worked out from it (64 hex digits, written
    as they are: wifi_psk_raw), as wpa_supplicant.conf has them. */
@@ -1100,10 +1197,7 @@ static void network_menu(void)
 
 		read_wifi_config();
 		host_network_status(status, sizeof(status));
-		if (minutes == 0)
-			strcpy(tz, "UTC");
-		else
-			snprintf(tz, sizeof(tz), "UTC%+d", minutes / 60);
+		time_zone_name(tz, sizeof(tz), minutes);
 		{
 			struct osd_item items[] = {
 				{status, NULL, OSD_ITEM_LABEL, -1},
@@ -1160,22 +1254,23 @@ static void network_menu(void)
 			break;
 		}
 		case N_TIMEZONE: {
-			static char labels[27][8];
-			static const char *zones[28];
-			int h, current = 12;
-			for (h = -12; h <= 14; h++) {
-				if (h == 0)
-					strcpy(labels[h + 12], "UTC");
-				else
-					snprintf(labels[h + 12], sizeof(labels[0]), "UTC%+d", h);
-				zones[h + 12] = labels[h + 12];
-				if (h * 60 == minutes)
-					current = h + 12;
+			static char labels[TIME_ZONES][12];
+			static const char *zones[TIME_ZONES + 1];
+			int z, current = -1, utc = 0;
+			for (z = 0; z < TIME_ZONES; z++) {
+				time_zone_name(labels[z], sizeof(labels[0]), time_zones[z]);
+				zones[z] = labels[z];
+				if (time_zones[z] == 0)
+					utc = z;
+				if (time_zones[z] == minutes)
+					current = z;
 			}
-			zones[27] = NULL;
-			h = osd_choose("Time Zone", zones, current);
-			if (h >= 0 && h != current) {
-				save_setting_int("timezone", (h - 12) * 60);
+			if (current < 0)
+				current = utc;   /* an offset of its own in cmdline.txt */
+			zones[TIME_ZONES] = NULL;
+			z = osd_choose("Time Zone", zones, current);
+			if (z >= 0 && time_zones[z] != minutes) {
+				save_setting_int("timezone", time_zones[z]);
 				reboot_needed = TRUE;
 			}
 			break;
@@ -1203,7 +1298,7 @@ static void about(void)
 	         "BMSpectrum " BMSPECTRUM_VERSION "\n"
 	         "Bare metal ZX Spectrum emulator\n"
 	         "for the Raspberry Pi.\n\n"
-	         "Emulation: Fuse 1.10.2 by Philip\n"
+	         "Emulation: Fuse 1.10.2+ by Philip\n"
 	         "Kendall and others (GPL 2).\n"
 	         "Based on BMCoco, BMA800XL and BMC64.\n\n"
 	         "Machine: %s\n"
@@ -1233,7 +1328,8 @@ static void keys_help(void)
 	         "A keyword (48K BASIC) is its key:\n"
 	         "LOAD is J, then Ctrl+P for \".\n\n"
 	         "F10 Reset, Shift+F10 Hard Reset,\n"
-	         "F11 Full Speed, F12 Menu.");
+	         "F11 Full Speed, F12 Menu, F9 or Print\n"
+	         "Screen a picture of the screen.");
 }
 
 static void offer_reboot(void)

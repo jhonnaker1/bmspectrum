@@ -265,7 +265,7 @@ echo "Snapshots"
 run snap "machine=48" "200 run test.sna\n260 $DUMP sna.scr\n270 run test.z80\n330 $DUMP z80.scr\n331 quit\n"
 check_screen snap sna.scr "^SNA OK$" "a .sna snapshot runs"
 check_screen snap z80.scr "^Z80 OK$" "a .z80 snapshot runs"
-# libspectrum 1.9.0 puts a .sp 16K too high; gen_fuse.sh corrects it.
+# libspectrum (1.9.0, and still) puts a .sp 16K too high; gen_fuse.sh corrects it.
 run snapsp "machine=48" "200 run test.sp\n260 $DUMP sp.scr\n261 quit\n"
 check_screen snapsp sp.scr "^SP OK$" "a .sp snapshot runs"
 }
@@ -675,6 +675,14 @@ if grep -q '^machine=48$' "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null; then
 else
     fail menufallback "bmspectrum.cfg: $(cat "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
 fi
+# Network, Time Zone: eight below UTC is India's UTC+5:30.
+D7="$K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN"
+run timezone "machine=48" "$(keys 200 10 $K_F12 $D7 $K_DOWN $K_DOWN $K_ENTER $D7 $K_ENTER $D7 $K_DOWN $K_ENTER)600 quit\n"
+if grep -q '^timezone=330$' "$OUT/timezone/bmspectrum.cfg" 2>/dev/null; then
+    pass "timezone: UTC+5:30 is saved as 330 minutes"
+else
+    fail timezone "bmspectrum.cfg: $(cat "$OUT/timezone/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
+fi
 run menuwait "machine=48" "$(keys 200 10 $K_F12)800 audio\n801 quit\n"
 check_audio menuwait
 }
@@ -740,6 +748,78 @@ section_rotation() {
 echo "Rotation"
 run rotate "machine=48 rotate=90" "100 quit\n"
 check_log rotate "view 240x320" "rotate=90 shows the picture on its side"
+}
+
+SECTIONS+=(section_screen_captures)
+section_screen_captures() {
+echo "Screen captures"
+# check_capture NAME FILE: the capture FILE is the picture in shown.ppm
+check_capture() {
+    local size
+    if size=$(python3 -I "$HERE/check_png.py" "$OUT/$1/screencaptures/$2" "$OUT/capture/shown.ppm" 2>&1); then
+        pass "$1: $2 is the picture ($size)"
+    else
+        fail "$1" "$size"
+    fi
+}
+# F9, Print Screen and the web UI: numbered files named after what was
+# opened, going on from the highest number there, without the notice of the
+# one before.
+mkdir -p "$OUT/capture/screencaptures"
+touch "$OUT/capture/screencaptures/000007-old.png"
+cp "$FILES/test.tap" "$OUT/capture/My Game (1983).tap"
+run capture "machine=48" "20 webui tape My Game (1983).tap\n200 shot shown.ppm\n201 key 66 1\n202 key 66 0\n210 key 70 1\n211 key 70 0\n215 shot notice.ppm\n220 webui capture\n300 quit\n"
+for n in 000008 000009 000010; do check_capture capture $n-my-game-1983.png; done
+if cmp -s "$OUT/capture/shown.ppm" "$OUT/capture/notice.ppm"; then
+    fail capture "no notice is shown"
+else
+    pass "capture: a notice says it was saved"
+fi
+check_log capture "capture 000010-my-game-1983.png" "the web UI is told the file's name"
+# Turned on its side, the capture is still upright; and with a menu open, one
+# from the web UI closes it and shows the Spectrum's screen.
+run captureturn "machine=48 rotate=90" "200 key 66 1\n201 key 66 0\n300 quit\n"
+check_capture captureturn 000001-spectrum.png
+run capturemenu "machine=48" "$(keys 200 10 $K_F12)230 webui capture\n300 quit\n"
+check_capture capturemenu 000001-spectrum.png
+}
+
+SECTIONS+=(section_the_web_uis_media)
+section_the_web_uis_media() {
+echo "The web UI's media requests"
+mkdir -p "$OUT/media" "$OUT/mediamenu"
+for d in media mediamenu; do cp "$FILES/test.tap" "$OUT/$d/My Game (1983).tap"; done
+cp "$FILES/blank.dsk" "$OUT/media/two.dsk"
+cp "$FILES/blank.dsk" "$OUT/media/three.dsk"
+# In; the same disk in the other drive, which takes it out of the first; a
+# file that isn't there, and a drive the machine hasn't; then out.
+run media "machine=plus3 hard_disk=simpleide" "200 webui disk 0 blank.dsk\n201 webui disk 1 two.dsk\n202 webui tape My Game (1983).tap\n203 webui hd disk.hdf\n205 webui media\n210 webui disk 1 blank.dsk\n212 webui media\n220 webui disk 0 none.dsk\n221 webui disk 9 two.dsk\n222 webui media\n230 webui eject disk 1\n231 webui eject tape\n232 webui eject hd\n235 webui media\n240 webui eject tape\n240 webui eject tape\n240 webui eject tape\n240 webui eject tape\n240 webui eject disk 0\n300 quit\n"
+check_log media "frame 20[5-9]: media 0:\+3 Disk A=\[blank.dsk\]\+ 1:\+3 Disk B=\[two.dsk\]\+ tape=\[My Game \(1983\).tap\]\+ hd=\[disk.hdf\]" "disks, a tape and a hard disk go in"
+check_log media "frame 21[2-9]: media 0:\+3 Disk A=\[\] 1:\+3 Disk B=\[blank.dsk\]\+" "a disk is never in two drives"
+check_log media "frame 22[2-9]: media 0:\+3 Disk A=\[\] 1:\+3 Disk B=\[blank.dsk\]\+" "a file that isn't there leaves the drive empty"
+check_log media "Web UI: can't use two.dsk" "a drive the machine hasn't is refused"
+check_log media "frame 23[5-9]: media 0:\+3 Disk A=\[\] 1:\+3 Disk B=\[\] tape=\[\] hd=\[\] interface=\[.+\]" "and all of them come out"
+check_log media "refused: webui eject disk 0" "a full queue refuses"
+if grep -q '^hard_disk_image=$' "$OUT/media/bmspectrum.cfg" 2>/dev/null; then
+    pass "media: ejecting the hard disk is kept for the next boot"
+else
+    fail media "bmspectrum.cfg: $(tr '\n' ' ' < "$OUT/media/bmspectrum.cfg" 2>/dev/null)"
+fi
+# With the Tape menu open, which stays open.
+run mediamenu "machine=48" "20 webui tape My Game (1983).tap\n$(keys 200 10 $K_F12 $K_DOWN $K_DOWN $K_ENTER)260 webui eject tape\n262 webui media\n270 shot page.ppm\n$(keys 280 10 $K_ESC $K_ESC)320 shot after.ppm\n321 quit\n"
+check_log mediamenu "frame 26[2-9]: media tape=\[\] hd=\[\] interface=\[\]" "a tape comes out while a menu is open, and a 48K has no drives"
+if cmp -s "$OUT/mediamenu/page.ppm" "$OUT/mediamenu/after.ppm"; then
+    fail mediamenu "the menu closed"
+else
+    pass "mediamenu: and the menu stays open"
+fi
+# What was written to a disk is saved when it is ejected at once.
+run mediasave "machine=plus3" "200 webui disk 0 blank.dsk\n$(keys 300 15 $K_DOWN $K_ENTER)500 type 10 print 6*7\\\\n\n700 type save \"a:x\"\\\\n\n1000 webui eject disk 0\n1010 quit\n"
+if unchanged mediasave blank.dsk; then
+    fail mediasave "blank.dsk hasn't changed"
+else
+    pass "mediasave: a disk written to is saved before it is ejected"
+fi
 }
 
 side_by_side "${SECTIONS[@]}"

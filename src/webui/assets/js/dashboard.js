@@ -18,19 +18,22 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/dashboard.js:
-// BMA800XL's name and version, without profiles; a storage bar for each
-// USB stick.
+// BMA800XL's name and version, the running profile's name only; a storage
+// bar for each USB stick; the Media card (from BMC64's Drives card): the
+// Atari's drives D1: to D8:, cartridge, cassette and hard disk.
 //
-// Modified for BMSpectrum.
+// Modified for BMSpectrum: the Media card shows the drives the Spectrum has
+// now, its microdrives, tape and hard disk.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
-// storage meters, and the reboot / shut down / hard reset / disable-web-UI
-// actions.
+// storage meters, what is in the machine, and the reboot / shut down / hard
+// reset / disable-web-UI actions.
 //
 
 import { $, fmtUptime, fmtKB } from "./util.js";
 import * as api from "./api.js";
 import { machineDisplayName, setMachine } from "./machine.js";
+import { popupConfirm } from "./popup-dialog.js";
 
 // ---- status polling (polite: back off on failure, pause when hidden) ----
 
@@ -134,6 +137,7 @@ async function pollStatus() {
     $("i-ver").textContent = s.version
       ? "BMSpectrum " + s.version + (s.git ? " (" + s.git + ")" : "") : "—";
     $("i-uptime").textContent = fmtUptime(s.uptime_secs);
+    renderMedia(s);
 
     if (rebooting) {
       rebooting = false;
@@ -160,6 +164,101 @@ async function pollStatus() {
 
 export function startStatusPolling() {
   pollStatus();
+}
+
+// Poll again shortly, to show the result of a queued request.
+export function pollStatusSoon() {
+  scheduleStatus(800);
+}
+
+// ---- media ----
+
+// The image's name, and where it is ("SD:/disks/games.dsk") for its title.
+function imageName(image) {
+  return image && image.path ? image.path.split("/").pop() : "";
+}
+function imageWhere(image) {
+  return (image.vol ? image.vol + ":" : "") + image.path;
+}
+
+// One row: label, image name (or `none`) with any `tags` ({text, cls})
+// after it, and a button, or an empty cell. `button` is {text, title, ask,
+// run, done}: "ask" asks first and resolves with TRUE to go on.
+function mediaRow(box, label, image, none, button, tags = []) {
+  const unit = document.createElement("span");
+  unit.className = "unit";
+  unit.textContent = label;
+  const img = document.createElement("span");
+  const name = imageName(image);
+  img.className = "img" + (name ? "" : " empty");
+  img.textContent = name || none;
+  if (name) img.title = imageWhere(image);
+  for (const tag of tags) {
+    const t = document.createElement("span");
+    t.className = "tag " + (tag.cls || "");
+    t.textContent = tag.text;
+    img.append(" ", t);
+  }
+  box.append(unit, img);
+  if (button) {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = button.text;
+    b.title = button.title;
+    b.addEventListener("click", async () => {
+      if (button.ask && !(await button.ask())) return;
+      mediaRequest(b, button.run, button.done);
+    });
+    box.appendChild(b);
+  } else {
+    box.appendChild(document.createElement("span"));
+  }
+}
+
+function mediaMsg(text, err) {
+  $("media-msg").className = "msg" + (err ? " err" : "");
+  $("media-msg").textContent = text;
+}
+
+// Sends one request; the next status shows its result.
+async function mediaRequest(button, run, done) {
+  button.disabled = true;
+  try {
+    await run();
+    mediaMsg(done);
+  } catch (e) {
+    mediaMsg(e.message, true);
+    button.disabled = false;
+    return;
+  }
+  pollStatusSoon();
+}
+
+// The disk drives the machine has now, its microdrives, the tape and the hard
+// disk, from "drives", "microdrives", "tape" and "hard_disk" in /api/status.
+function renderMedia(s) {
+  const card = $("media-card");
+  card.hidden = !Array.isArray(s.drives);
+  if (card.hidden) return;
+  const box = $("media-list");
+  box.textContent = "";
+
+  const row = (kind, unit, label, image, loaded, none, tags) => {
+    const name = imageName(image) || (loaded ? "the " + kind : "");
+    mediaRow(box, label, image, loaded ? "inserted" : none, loaded && {
+      text: "Eject", title: "Eject " + name + " from " + label,
+      run: () => api.detachMedia(kind, unit), done: "Ejected " + name + ".",
+    }, tags);
+  };
+  for (const d of s.drives) row("drive", d.unit, d.name, d, d.loaded, "empty");
+  for (const m of s.microdrives || []) row("microdrive", m.unit, m.name, m, m.loaded, "empty");
+  const tape = s.tape || {};
+  row("tape", null, "Tape", tape, tape.loaded, "none");
+  const disk = s.hard_disk || {};
+  if (disk.interface) {
+    row("hard-disk", null, "Hard disk", disk, !!disk.path, "none",
+        [{ text: disk.interface, cls: "kind" }]);
+  }
 }
 
 // A storage bar for the SD card and each USB stick plugged in.
@@ -214,15 +313,22 @@ export async function rebootNow() {
 }
 
 async function doReboot() {
-  if (!confirm("Reboot BMSpectrum now? Changed disks and tapes are saved first; any other unsaved emulator state will be lost.")) return;
+  if (!(await popupConfirm({
+    title: "Reboot BMSpectrum now?",
+    text: "Changed disks and tapes are saved first; any other unsaved emulator state will be lost.",
+    ok: "Reboot",
+  }))) return;
   await rebootNow();
 }
 
 async function doShutdown() {
-  if (!confirm(
-    "Shut down BMSpectrum now?\n\n" +
-    "Changed disks and tapes are saved first. Any other unsaved emulator state is lost, " +
-    "and BMSpectrum stays off until its power is switched off and on again.")) return;
+  if (!(await popupConfirm({
+    title: "Shut down BMSpectrum now?",
+    text: "Changed disks and tapes are saved first. Any other unsaved emulator state is lost, " +
+          "and BMSpectrum stays off until its power is switched off and on again.",
+    ok: "Shut down",
+    danger: true,
+  }))) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;
   }
@@ -251,8 +357,7 @@ async function doShutdown() {
 }
 
 async function doHardReset() {
-  if (!confirm(
-    "Hard reset the emulated machine now?\n\n")) return;
+  if (!(await popupConfirm({ title: "Hard reset the emulated machine now?", ok: "Hard reset" }))) return;
   $("qa-reset").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Sending hard reset…";
@@ -267,10 +372,13 @@ async function doHardReset() {
 }
 
 async function disableWebUi() {
-  if (!confirm(
-    "Disable the Web UI now?\n\n" +
-    "The server stops immediately. It starts again after the next reboot " +
-    "unless you also turn it off in the Network menu.")) return;
+  if (!(await popupConfirm({
+    title: "Disable the Web UI now?",
+    text: "The server stops immediately. It starts again after the next reboot " +
+          "unless you also turn it off in the Network menu.",
+    ok: "Disable",
+    danger: true,
+  }))) return;
   $("qa-disable").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Stopping the Web UI…";
@@ -290,12 +398,33 @@ async function disableWebUi() {
     "reboot unless disabled in the Network menu.";
 }
 
+async function takeScreenCapture() {
+  const button = $("qa-capture");
+  const message = $("action-msg");
+  button.disabled = true;
+  message.className = "msg";
+  message.textContent = "Taking screen capture…";
+  try {
+    const name = await api.takeScreenCapture();
+    const link = document.createElement("a");
+    link.href = "#/screen-captures";
+    link.textContent = "Screen Captures";
+    message.replaceChildren("Saved " + name + ". View ", link, ".");
+  } catch (e) {
+    message.className = "msg err";
+    message.textContent = "Screen capture failed — " + e.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 export function initDashboard() {
   $("qa-reboot").addEventListener("click", doReboot);
   $("nav-reboot").addEventListener("click", doReboot);
   $("qa-shutdown").addEventListener("click", doShutdown);
   $("nav-shutdown").addEventListener("click", doShutdown);
   $("qa-reset").addEventListener("click", doHardReset);
+  $("qa-capture").addEventListener("click", takeScreenCapture);
   $("qa-disable").addEventListener("click", disableWebUi);
 
   document.addEventListener("visibilitychange", () => {

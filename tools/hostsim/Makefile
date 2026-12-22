@@ -23,7 +23,7 @@ QUIET = -w
 
 # The generated files, made once (and again when the generator changes).
 GEN_STAMP := $(FUSE_GEN)/.stamp
-$(GEN_STAMP): $(ROOT)/tools/gen_fuse.sh $(ROOT)/src/port/config/libspectrum/config.h
+$(GEN_STAMP): $(ROOT)/tools/gen_fuse.sh $(ROOT)/src/port/config/libspectrum/config.h $(FUSE_GEN_INPUTS)
 	$(ROOT)/tools/gen_fuse.sh $(FUSE_GEN)
 	@touch $@
 
@@ -34,7 +34,8 @@ FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
              joystick.o menu.o osd.o unzip.o disks.o tapes.o snapshots.o hdmimode.o \
-             peripherals.o drives.o noscaler.o)
+             peripherals.o drives.o noscaler.o screen_capture.o screen_capture_name.o \
+             web_requests.o)
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
 OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
@@ -61,13 +62,16 @@ $(OUT)/fuse-gen/obj/%.o: $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
 
+$(OUT)/port/screen_capture.o: CFLAGS += -I $(ZLIB)
+
 $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
-                 $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/peripherals.h $(ROOT)/src/port/osd.h $(ROOT)/src/host.h $(GEN_STAMP)
+                 $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/peripherals.h $(ROOT)/src/port/osd.h \
+                 $(ROOT)/src/port/web_requests.h $(ROOT)/src/host.h $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(FUSE_INCLUDES) -I $(BMSPECTRUM_PORT) \
 	      -c -o $@ $<
 
-$(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/host.h
+$(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 

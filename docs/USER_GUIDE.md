@@ -181,7 +181,7 @@ with it switched off.
 |---|---|
 | Disk | A disk interface: +D or DISCiPLE; or, with ROMs of your own, Beta 128, Opus Discovery or Didaktik 80. One at a time |
 | Interface 1 | Sinclair's, for microdrives, with a ROM of your own. *Microdrive 1* and *2* then appear, to insert a cartridge (`.mdr`), make a new one or eject it. A new one goes in the `disks` folder as `microdrive-1.mdr`, and has to be formatted: `FORMAT "m";1;"name"` |
-| Hard Disk | A hard disk or memory card interface: simple 8-bit IDE, DivIDE, DivMMC, ZXMMC, ZXCF or ZXATASP. *Image* then appears, to choose its `.hdf` file |
+| Hard Disk | A hard disk or memory card interface: simple 8-bit IDE, DivIDE, DivMMC, ZXMMC, ZXCF or ZXATASP, or Nemo IDE on a Pentagon 1024 or Scorpion. *Image* then appears, to choose its `.hdf` file |
 | Multiface | Multiface One on a 48K, 128 on a 128K or +2, 3 on a +2A or +3, with ROMs of your own |
 | Press the ... Button | Appears when a Multiface, DISCiPLE or Didaktik 80 is fitted: its button |
 | Kempston Mouse | A USB mouse as a Kempston mouse, for programs that can use one. *Swap Its Buttons* and *Speed* then appear |
@@ -231,6 +231,7 @@ BMSpectrum says which files are missing.
 |------------------------|-----------------------------------------------|
 | F12                    | BMSpectrum menu                               |
 | F11                    | Full speed on/off                             |
+| F9, Print Screen       | Save a screen capture (see below)             |
 | F10, Shift+F10         | Reset, hard reset                             |
 | Shift                  | CAPS SHIFT                                    |
 | Ctrl, Alt, Windows     | SYMBOL SHIFT                                  |
@@ -250,6 +251,14 @@ the Spectrum (Shift+1 is EDIT, Shift+5 to 8 the cursor).
 In 48K BASIC the Spectrum types whole words: at the start of a line, **J** is
 `LOAD`, **P** is `PRINT` and **R** is `RUN`. The 128K, +2 and +3 have a BASIC
 where words are typed letter by letter.
+
+### Screen captures
+
+**F9** or **Print Screen** saves the picture, border and all, as a 640x480 PNG
+file in the SD card's `screencaptures` folder. The files are numbered and named
+after the program: `000001-manic-miner.png`. They are always upright, with
+nothing of BMSpectrum's own drawn over them and without the CRT effect. The web
+UI can take them too, and show them.
 
 ## Joysticks
 
@@ -350,18 +359,24 @@ Open that address in a browser.
 The web UI has:
 
 - **Dashboard**: the Pi's model, address, uptime, temperature, power and
-  throttling warnings and free space on the card. Buttons to **Hard Reset**
-  the Spectrum, **Reboot** BMSpectrum, **Shut Down** (the
+  throttling warnings and free space on the card. Buttons to **Take Screen
+  Capture**, **Hard Reset** the Spectrum, **Reboot** BMSpectrum, **Shut Down** (the
   Pi halts; switch it off, then on again to restart; a Pi 400 switches
   itself off, and its power key starts it again), and **Disable Web UI**
-  until the next reboot.
+  until the next reboot. **Media** shows the disk drives the Spectrum has now,
+  its microdrives (with an Interface 1), tape and hard disk, and what is in
+  them; **Eject** saves any changes first, as in the menu.
 - **Files**: browse the SD card and USB sticks (a button for each drive
   while a stick is plugged in; reload the page after plugging one in);
   upload (or drag and drop) files into a folder, download, rename, delete, and create folders. Clicking a disk
   image, tape, snapshot or cartridge **opens it** on the Spectrum, the same
-  as *Open a File*. `cmdline.txt`, `config.txt`, `bmspectrum.cfg` and
+  as *Open a File*. **Actions** has the rest: a disk can also be inserted in a
+  drive of your choice, a cartridge in a microdrive, a tape in the recorder, or
+  a `.hdf` image used as the hard disk, without starting anything. The drive
+  or interface has to be fitted already (*Peripherals* in the menu). `cmdline.txt`, `config.txt`, `bmspectrum.cfg` and
   `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
+- **Screen Captures**: look at, download and delete them.
 
 Uploads can't overwrite `cmdline.txt`, `config.txt` or `wpa_supplicant.conf`
 (edit them instead), or anything in `firmware`. Everything else, including
@@ -376,7 +391,10 @@ The web UI is open to anyone on your network. To protect it with a PIN, set
 
 The network also sets the Pi's clock, so files saved on the card get the
 right date and time. Set `timezone` to your offset from UTC in minutes, for
-example `timezone=600` for UTC+10.
+example `timezone=600` for UTC+10 or `timezone=330` for India's UTC+5:30, or
+choose it on the Network page. If the network's clock can't be reached at
+first, BMSpectrum tries again every 15 seconds for two minutes, then every 5
+minutes.
 
 ## Options
 
@@ -396,7 +414,7 @@ web UI.
 | `joy1_pad`, `joy2_pad` | `0` automatic, `1`-`4` a gamepad, `-1` none | `0` | Gamepad for joystick 1 and 2 |
 | `disk_interface`    | `none`, `plusd`, `disciple`, `beta128`, `opus`, `didaktik80` | `none` | Disk interface (see Peripherals) |
 | `interface1`        | `0`, `1`                     | `0`      | Interface 1, for microdrives |
-| `hard_disk`         | `none`, `simpleide`, `divide`, `divmmc`, `zxmmc`, `zxcf`, `zxatasp` | `none` | Hard disk interface |
+| `hard_disk`         | `none`, `simpleide`, `divide`, `divmmc`, `zxmmc`, `zxcf`, `zxatasp`, `nemoide` | `none` | Hard disk interface |
 | `hard_disk_image`   | path, e.g. `/disks/hd.hdf`   | none     | The hard disk in it |
 | `multiface`         | `0`, `1`                     | `0`      | The Multiface for the machine |
 | `mouse`             | `0`, `1`                     | `0`      | A USB mouse as a Kempston mouse |
@@ -418,13 +436,14 @@ web UI.
 | `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`    | Pi 4 and 5: `kms` runs the display at the Spectrum's exact frame rate; `hvs` leaves the mode set in `config.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md) and [PI5.md](PI5.md)) |
 | `audio_out`         | `auto`, `hdmi`, `headphones` | `auto`   | Where the sound goes (`auto`: HDMI, or the headphone jack if the display takes no sound) |
 | `volume`            | 0 to 100                     | `70`     | Sound volume |
-| `audio_buffer_ms`   | 20 to 500                    | `60`     | Sound buffer; raise it if the sound breaks up |
+| `audio_buffer_ms`   | 20 to 500 (at least 32 on a Pi 4, 40 on a Pi 5)                    | `60`     | Sound buffer; raise it if the sound breaks up |
 | `splash`            | `0`, `1`                     | `1`      | The start-up screen (BMSpectrum's name and version, for 1.5 s) |
 | `enable_logging`    | `off`, `uart`, `file`        | `off`    | Where the log goes (see Logging) |
 | `network`           | `off`, `ethernet`, `wifi`    | `off`    | Networking (see Networking and the web UI) |
 | `webui`             | `0`, `1`                     | `1`      | Web UI when networking is on |
 | `webui_pin`         | digits                       | none     | PIN for the web UI |
 | `timezone`          | minutes east of UTC          | `0`      | Time zone for the network clock |
+| `task_time_us`      | microseconds                 | `1000` (Pi 4, 5), `0` | The least time the network and web UI get each frame; `0` gives them one turn a frame |
 | `usbpowerdelay`     | milliseconds                 | Circle's | Circle: wait for USB devices to power up (by default 300 ms, 510 ms behind a hub) |
 
 ## Logging

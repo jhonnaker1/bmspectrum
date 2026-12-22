@@ -18,7 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/api.js:
-// BMA800XL's request header, without profiles; listDir takes the volume.
+// BMA800XL's request header; BMA800XL's profile calls; listDir takes the
+// volume; the drives, tape and hard disk.
 //
 // Modified for BMSpectrum.
 //
@@ -64,6 +65,12 @@ export const reboot = () => post("/api/reboot", { headers: WEB_HEADER });
 export const shutdown = () => post("/api/shutdown", { headers: WEB_HEADER });
 export const hardReset = () => post("/api/reset");
 export const disableWebUi = () => post("/api/webui/disable");
+export async function takeScreenCapture() {
+  const r = await check(await fetch("/api/screen-capture", {
+    method: "POST", headers: WEB_HEADER,
+  }));
+  return r.text();
+}
 
 // ---- files ----
 
@@ -86,8 +93,22 @@ export const deleteFile = (vol, path, { recursive = false } = {}) =>
   post("/api/fs/delete?" + fsQuery(vol, path) + (recursive ? "&recursive=1" : ""),
        recursive ? { headers: WEB_HEADER } : undefined);
 
+// Disks, tapes and programs are autostarted; a cartridge image is plugged
+// in (which resets the machine).
 export const autostart = (vol, path) =>
   post("/api/fs/autostart?" + fsQuery(vol, path));
+
+// ---- media ----
+
+// Insert without starting anything; the status shows whether it went in.
+// `kind` is "drive", "microdrive", "tape" or "hard-disk"; `unit` is a
+// drive's or microdrive's in the status.
+const unitQuery = (unit) => (unit == null ? "" : "unit=" + unit + "&");
+export const attachMedia = (kind, unit, vol, path) =>
+  post("/api/" + kind + "/attach?" + unitQuery(unit) + fsQuery(vol, path),
+       { headers: WEB_HEADER });
+export const detachMedia = (kind, unit) =>
+  post("/api/" + kind + "/detach?" + unitQuery(unit), { headers: WEB_HEADER });
 
 // Replace an editable config file with `text`.
 export const saveFile = (vol, path, text) =>

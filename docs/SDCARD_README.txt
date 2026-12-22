@@ -10,6 +10,7 @@ machine, joysticks, video, keyboard, sound, network.
 
   F12           Menu                F10 / Shift+F10  Reset / hard reset
   F11           Full speed          Shift+Space      BREAK
+  F9            Screen capture (a PNG, in the screencaptures folder)
   Shift         CAPS SHIFT          Ctrl, Alt        SYMBOL SHIFT
   Esc           EDIT                Tab              EXTENDED MODE
 

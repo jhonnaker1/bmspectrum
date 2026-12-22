@@ -3,7 +3,7 @@
 ## 0.1.0 – not released yet
 
 - First version: BMSpectrum, made from BMCoco 0.5.15, with the XRoar
-  emulator replaced by Fuse 1.10.2 (and libspectrum 1.9.0 and zlib 1.3.1)
+  emulator replaced by Fuse 1.10.2 (and libspectrum 1.9.0, both with fixes made since, and zlib 1.4)
 - Spectrum 16K, 48K, 128K, +2, +2A, +3, +3e and SE, and the Timex TC2048,
   TC2068 and TS2068, with their ROMs included; the Pentagon and Scorpion
   with ROMs of your own
@@ -27,6 +27,18 @@
   display, the CRT effect, USB sticks (exFAT too), Ethernet and Wi-Fi with the web UI
 - *Refresh Rate* under *Video* on the Pi Zero, 2 and 3: 50 Hz for smooth
   scrolling, going back to 60 Hz by itself if there is no picture
+- The Pi 5 at its full clock (2.4 GHz, not 1.5), more time for the network each
+  frame on the Pi 4 and 5 (`task_time_us`), a network clock that tries again
+  after 15 s, and half hour time zones, from BMCoco 0.5.16
+- Screen captures, from BMA800XL: **F9** or **Print Screen** saves the picture
+  as a PNG file in the `screencaptures` folder, named after the program. The
+  web UI can take one too, and has a page to look at, download and delete them
+- The web UI shows what is in the Spectrum's drives, microdrives, tape recorder
+  and hard disk, ejects it, and puts disks, tapes and images in without
+  starting them; changes are saved first
+- Pi 4 and 5: a frame that takes a little too long is shown as soon as it is
+  ready, with three picture buffers, and the picture keeps its shape on 5:4
+  monitors (1280x1024), from BMApple2
 - Kernels for the Raspberry Pi Zero, 2, 3, 4 and 5
 
 Earlier history is BMCoco's: see its

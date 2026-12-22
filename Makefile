@@ -47,10 +47,11 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
        src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
        src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
        src/port/unzip.o src/port/disks.o src/port/tapes.o src/port/snapshots.o src/port/hdmimode.o \
-       src/port/peripherals.o src/port/drives.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
+       src/port/peripherals.o src/port/drives.o src/port/screen_capture.o \
+       src/port/screen_capture_name.o src/port/web_requests.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
-       src/webui/webui_machine.o src/webui/webui_assets.o \
+       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
        src/kms/common/modes.o
 
@@ -95,7 +96,7 @@ CPPFLAGS += $(VERSION_DEFINES)
 # The generated files (libspectrum.h, Fuse's settings and options, the
 # menu font...), made with the Mac's or PC's own compiler and Perl.
 GEN_STAMP := $(FUSE_GEN)/.stamp
-$(GEN_STAMP): tools/gen_fuse.sh src/port/config/libspectrum/config.h
+$(GEN_STAMP): tools/gen_fuse.sh src/port/config/libspectrum/config.h $(FUSE_GEN_INPUTS)
 	@echo "  GEN   $(FUSE_GEN)"
 	@CC= CFLAGS= tools/gen_fuse.sh $(FUSE_GEN)
 	@touch $@
@@ -112,6 +113,7 @@ $(GEN_STAMP): $(C_INCLUDE)/stdatomic.h
 # have their own config.h (src/port/config).
 C_FIXES := -I $(C_INCLUDE) -include src/port/config/circle_c.h
 src/port/%.o src/port/%.d: CFLAGS += $(C_FIXES) $(FUSE_INCLUDES) -I src/port -std=gnu11
+src/port/screen_capture.o src/port/screen_capture.d: CFLAGS += -I $(ZLIB)
 $(OBJS): $(GEN_STAMP)
 $(FUSE_OBJS) $(filter src/port/%.o,$(OBJS)): src/port/config/circle_c.h
 # Their dependency files too, which make writes first: made before the

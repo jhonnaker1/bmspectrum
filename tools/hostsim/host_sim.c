@@ -38,6 +38,10 @@
  *   <frame> shot <file.ppm>        save the visible screen
  *   <frame> audio                  print audio statistics
  *   <frame> webui <reboot|coldstart>  a request from the web UI
+ *   <frame> webui capture          a screen capture; its result is printed
+ *   <frame> webui media            print what is in the machine
+ *   <frame> webui disk|mdr <unit> <path>, tape|hd <path>  insert an image
+ *   <frame> webui eject disk|mdr <unit>, eject tape|hd
  *   <frame> run <path>             the web UI starts a file
  *   <frame> peek <mark> <count>    print COUNT bytes of the Spectrum's memory
  *                                  after the 4 characters MARK
@@ -75,6 +79,7 @@
 
 #include "../../src/host.h"
 #include "../../src/port/bmspectrum.h"
+#include "../../src/port/web_requests.h"
 #include "live.h"
 
 /* Sends made, and their bytes: each would be a packet of its own on the
@@ -581,6 +586,76 @@ static void type_step(void)
 	typing_up = 1;
 }
 
+/* ---- The web UI's media and capture requests ------------------------------- */
+
+static int capture_asked;
+static unsigned media_ticket;
+static int media_asked;
+
+static void web_media_command(const char *args)
+{
+	char path[300] = "";
+	int unit = 0, queued;
+	if (strcmp(args, "capture") == 0) {
+		queued = bmspectrum_request_screen_capture();
+		capture_asked |= queued;
+	} else if (strcmp(args, "media") == 0) {
+		media_ticket = bmspectrum_request_media();
+		media_asked = 1;
+		return;
+	} else if (sscanf(args, "disk %d %299[^\n]", &unit, path) == 2) {
+		queued = bmspectrum_request_disk_insert(unit, path);
+	} else if (sscanf(args, "mdr %d %299[^\n]", &unit, path) == 2) {
+		queued = bmspectrum_request_microdrive_insert(unit, path);
+	} else if (sscanf(args, "tape %299[^\n]", path) == 1) {
+		queued = bmspectrum_request_tape_insert(path);
+	} else if (sscanf(args, "hd %299[^\n]", path) == 1) {
+		queued = bmspectrum_request_hard_disk_insert(path);
+	} else if (sscanf(args, "eject disk %d", &unit) == 1) {
+		queued = bmspectrum_request_disk_eject(unit);
+	} else if (sscanf(args, "eject mdr %d", &unit) == 1) {
+		queued = bmspectrum_request_microdrive_eject(unit);
+	} else if (strcmp(args, "eject tape") == 0) {
+		queued = bmspectrum_request_tape_eject();
+	} else if (strcmp(args, "eject hd") == 0) {
+		queued = bmspectrum_request_hard_disk_eject();
+	} else {
+		fprintf(stderr, "[sim] invalid webui command: %s\n", args);
+		exit(1);
+	}
+	if (!queued)
+		fprintf(stderr, "[sim] frame %ld: refused: webui %s\n", frame, args);
+}
+
+/* Prints the answers when the emulator has given them. */
+static void web_answers(void)
+{
+	if (capture_asked) {
+		char name[BMSPECTRUM_CAPTURE_FILENAME_MAX] = "";
+		enum bmspectrum_capture_result r = bmspectrum_screen_capture_result(name, 0);
+		if (r != BMSPECTRUM_CAPTURE_PENDING) {
+			fprintf(stderr, "[sim] frame %ld: capture %s\n", frame,
+			        r == BMSPECTRUM_CAPTURE_SAVED ? name : "failed");
+			capture_asked = 0;
+		}
+	}
+	if (media_asked) {
+		static struct bmspectrum_media m;
+		int i;
+		if (bmspectrum_media_get(media_ticket, &m)) {
+			fprintf(stderr, "[sim] frame %ld: media", frame);
+			for (i = 0; i < m.drives; i++)
+				fprintf(stderr, " %d:%s=[%s]%s", m.drive[i].unit, m.drive[i].name,
+				        m.drive[i].path, m.drive[i].loaded ? "+" : "");
+			for (i = 0; i < m.microdrives; i++)
+				fprintf(stderr, " mdr%d=[%s]", i, m.microdrive[i]);
+			fprintf(stderr, " tape=[%s]%s hd=[%s] interface=[%s]\n", m.tape,
+			        m.tape_present ? "+" : "", m.hard_disk, m.hard_disk_interface);
+			media_asked = 0;
+		}
+	}
+}
+
 /* ---- Script ----------------------------------------------------------------- */
 
 static char line[1100];
@@ -589,6 +664,7 @@ static long line_frame = -1;
 
 static void run_script(void)
 {
+	web_answers();
 	for (;;) {
 		char cmd[32];
 		int n;
@@ -658,6 +734,8 @@ static void run_script(void)
 				bmspectrum_request_power(0);
 			else if (strstr(line + n, "coldstart"))
 				bmspectrum_request_coldstart();
+			else
+				web_media_command(line + n + 1);
 		} else if (strcmp(cmd, "audio") == 0) {
 			fprintf(stderr, "[sim] frame %ld: audio written %ld frames in %ld writes, "
 			        "queue before write min %.0f, after write max %.0f, underruns %ld, "

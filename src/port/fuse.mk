@@ -22,7 +22,7 @@ LIBSPECTRUM_SRCS := \
 	z80.c z80em.c zxs.c wav.c wav_pcm.c wav_write.c zip.c zlib.c \
 	myglib/garray.c myglib/ghash.c myglib/gslist.c myglib/glock.c
 
-# zlib 1.3.1 (third_party/zlib), for libspectrum: inflating and deflating
+# zlib 1.4 (third_party/zlib), for libspectrum: inflating and deflating
 # only, without its gz* file functions.
 ZLIB_SRCS := adler32.c compress.c crc32.c deflate.c infback.c inffast.c inflate.c \
 	inftrees.c trees.c uncompr.c zutil.c
@@ -66,7 +66,7 @@ FUSE_SRCS := \
 	peripherals/disk/fdd.c peripherals/disk/opus.c peripherals/disk/plusd.c \
 	peripherals/disk/trdos.c peripherals/disk/upd_fdc.c peripherals/disk/wd_fdc.c \
 	peripherals/ide/divide.c peripherals/ide/divmmc.c peripherals/ide/divxxx.c \
-	peripherals/ide/ide.c peripherals/ide/media.c peripherals/ide/simpleide.c \
+	peripherals/ide/ide.c peripherals/ide/media.c peripherals/ide/nemoide.c peripherals/ide/simpleide.c \
 	peripherals/ide/zxatasp.c peripherals/ide/zxcf.c peripherals/ide/zxmmc.c \
 	peripherals/ide/xxxmmc.c \
 	pokefinder/pokefinder.c pokefinder/pokemem.c \
@@ -94,3 +94,9 @@ LIBSPECTRUM_INCLUDES = -I $(FUSE_GEN)/libspectrum -I $(BMSPECTRUM_PORT)/config/l
                        -I $(LIBSPECTRUM) -I $(LIBSPECTRUM)/myglib -I $(ZLIB)
 FUSE_INCLUDES = -I $(FUSE_GEN)/fuse -I $(BMSPECTRUM_PORT)/config/fuse -I $(FUSE) \
                 -I $(FUSE_GEN)/libspectrum
+
+# What gen_fuse.sh reads: a change of these (a new Fuse) makes them again.
+FUSE_GEN_INPUTS := $(wildcard $(LIBSPECTRUM)/*.txt $(LIBSPECTRUM)/*.pl $(LIBSPECTRUM)/*.in \
+	$(LIBSPECTRUM)/sp.c $(LIBSPECTRUM)/make-perl.c $(FUSE)/*.dat $(FUSE)/*.pl \
+	$(FUSE)/perl/* $(FUSE)/ui/options.dat $(FUSE)/ui/null/*.pl $(FUSE)/z80/*.dat \
+	$(FUSE)/z80/*.pl $(FUSE)/debugger/command?.[yl] $(FUSE)/ui/widget/fuse.font.sbf)

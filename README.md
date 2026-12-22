@@ -80,6 +80,7 @@ Zero, 2 or 3, scrolling is smoother at 50 Hz: choose it in the menu, under
 |----------------------|------------------------------------------------------|
 | F12                  | Menu                                                 |
 | F11                  | Full speed on/off (as fast as the Pi can)            |
+| F9 / Print Screen    | Save a screen capture                                |
 | F10 / Shift+F10      | Reset / hard reset                                   |
 | Shift                | CAPS SHIFT                                           |
 | Ctrl, Alt            | SYMBOL SHIFT                                         |

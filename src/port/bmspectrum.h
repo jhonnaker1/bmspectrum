@@ -24,8 +24,8 @@ enum {
 	USAGE_RETURN = 0x28, USAGE_ESCAPE = 0x29, USAGE_BACKSPACE = 0x2a,
 	USAGE_TAB = 0x2b, USAGE_SPACE = 0x2c,
 	USAGE_CAPS_LOCK = 0x39,
-	USAGE_F1 = 0x3a, USAGE_F10 = 0x43, USAGE_F11 = 0x44, USAGE_F12 = 0x45,
-	USAGE_PAUSE = 0x48, USAGE_HOME = 0x4a, USAGE_PAGEUP = 0x4b,
+	USAGE_F1 = 0x3a, USAGE_F9 = 0x42, USAGE_F10 = 0x43, USAGE_F11 = 0x44, USAGE_F12 = 0x45,
+	USAGE_PRINT_SCREEN = 0x46, USAGE_PAUSE = 0x48, USAGE_HOME = 0x4a, USAGE_PAGEUP = 0x4b,
 	USAGE_DELETE = 0x4c, USAGE_END = 0x4d, USAGE_PAGEDOWN = 0x4e,
 	USAGE_RIGHT = 0x4f, USAGE_LEFT = 0x50, USAGE_DOWN = 0x51, USAGE_UP = 0x52,
 	USAGE_KP_ENTER = 0x58, USAGE_POWER = 0x66,
@@ -37,6 +37,8 @@ enum {
 #define KEY_MENU   USAGE_F12
 #define KEY_TURBO  USAGE_F11
 #define KEY_RESET  USAGE_F10
+/* A screen capture: F9, or Print Screen on keyboards that have it. */
+#define KEY_CAPTURE USAGE_F9
 
 /* ---- platform.c ------------------------------------------------------------ */
 
@@ -81,6 +83,10 @@ const char *bmspectrum_missing_roms(void);
 
 /* Opens a tape, snapshot, disk or cartridge, as Fuse's File, Open does. */
 int bmspectrum_open_file(const char *path);
+/* Puts the disk image at PATH in a drive (Fuse's fuse_disk_controller, and
+   the slot from 0) without starting it, or takes a disk out, saved first. */
+int bmspectrum_insert_disk(int controller, int slot, const char *path);
+void bmspectrum_eject_disk(int controller, int slot);
 /* unzip.c: unpacks the first file in the .zip at ZIP_PATH that Fuse can
    load into unzipped/ on the SD card, putting its path in OUT_PATH; FALSE
    if there's none, or it can't. */
@@ -147,6 +153,8 @@ void bmspectrum_hdmi_trial(void);
 
 /* A file was opened: snapshots saved from now on are named after it. */
 void bmspectrum_snapshot_opened(const char *path);
+/* That file's name, without its folder and type, or "". */
+const char *bmspectrum_program_name(void);
 /* A name for the next snapshot that isn't taken ("Manic Miner-1"). */
 void bmspectrum_snapshot_name(char *name, size_t size);
 /* TRUE if NAME can be a file's name; and if there is one called that. */
@@ -165,6 +173,14 @@ int bmspectrum_copy_memory(size_t start, size_t length, uint8_t *out);
 void bmspectrum_request_power(int power_off);
 /* Web UI requests waiting to be done; menus close for them. */
 int bmspectrum_pending_requests(void);
+
+/* ---- screen_capture.c -------------------------------------------------------- */
+
+/* A PNG of the picture in screencaptures/, of the next frame. */
+void bmspectrum_capture_key(void);
+/* Each frame's check for one: PIXELS are the W x H picture (RGB565), PITCH
+   pixels from line to line, before anything is drawn over it. */
+void bmspectrum_capture_frame(const uint16_t *pixels, int pitch, int w, int h);
 
 /* ---- keymap.c -------------------------------------------------------------- */
 
@@ -190,6 +206,20 @@ int bmspectrum_joystick_pad(int n);
 /* ---- menu.c ------------------------------------------------------------------ */
 
 void bmspectrum_menu(void);
+/* PATH was opened, by Open a File or the web UI. HAD_TAPE: a tape was in
+   before. */
+void bmspectrum_menu_opened(const char *path, int had_tape);
+int bmspectrum_tape_present(void);
+/* As the Tape menu's Insert a Tape and Eject; the web UI's too. */
+int bmspectrum_insert_tape(const char *path);
+void bmspectrum_eject_tape(void);
+/* As Peripherals, Image: kept for the next boot. FALSE if Fuse can't open
+   it. */
+int bmspectrum_choose_hard_disk(const char *path);
+void bmspectrum_forget_hard_disk(void);
+/* What is in the machine (web_requests.h). */
+struct bmspectrum_media;
+void bmspectrum_media_read(struct bmspectrum_media *media);
 /* TRUE if the roms folder has every ROM machine ID (Fuse's) needs; if
    not, their names in MISSING. */
 int bmspectrum_machine_roms(const char *id, char *missing, size_t size);

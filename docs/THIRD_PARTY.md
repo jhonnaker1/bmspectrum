@@ -6,7 +6,7 @@ The original copyright, license, and attribution notices supplied with these com
 
 ## Fuse and libspectrum
 
-BMSpectrum incorporates [Fuse](https://fuse-emulator.sourceforge.net/), the Free Unix Spectrum Emulator, by Philip Kendall and others, version 1.10.2, and its library libspectrum, version 1.9.0, under the GNU General Public License version 2 or later. BMSpectrum uses them under version 3.
+BMSpectrum incorporates [Fuse](https://fuse-emulator.sourceforge.net/), the Free Unix Spectrum Emulator, by Philip Kendall and others, version 1.10.2 with later fixes (commit a87fd971), and its library libspectrum, version 1.9.0 with later fixes (commit 1ca38c0), under the GNU General Public License version 2 or later. BMSpectrum uses them under version 3.
 
 See `third_party/fuse/` and `third_party/libspectrum/` for the source and its accompanying copyright and license information. They are unmodified, but for one file: `tools/gen_fuse.sh` builds a corrected copy of libspectrum's `sp.c`. The menus are drawn with Fuse's font.
 
@@ -22,11 +22,11 @@ Fuse's notice for them, unchanged, is on the SD card twice: [`roms/README.copyri
 
 ## zlib
 
-BMSpectrum incorporates [zlib](https://zlib.net) 1.3.1 by Jean-loup Gailly and Mark Adler, for compressed files and archives, under the zlib licence. See `third_party/zlib/` and [`sdcard/licenses/zlib.txt`](../sdcard/licenses/zlib.txt).
+BMSpectrum incorporates [zlib](https://zlib.net) 1.4 by Jean-loup Gailly and Mark Adler, for compressed files, archives and screen captures, under the zlib licence. See `third_party/zlib/` and [`sdcard/licenses/zlib.txt`](../sdcard/licenses/zlib.txt).
 
 ## BMCoco and BMA800XL
 
-BMSpectrum is a fork of [BMCoco](https://github.com/jhonnaker1/bmcoco) 0.5.15, the bare metal Tandy Color Computer emulator, which is a fork of [BMA800XL](https://github.com/aminch/bma800xl), the bare metal Atari 800XL emulator for the Raspberry Pi. Both are under the GNU General Public License version 3. BMA800XL's kernel, display, sound, network and web UI code is used here, including its Raspberry Pi 4 and Pi 5 display, sound and GPU drivers, as merged into BMCoco up to BMA800XL 1.4.2; BMCoco's menu, keyboard, joystick and simulator code is the base of BMSpectrum's.
+BMSpectrum is a fork of [BMCoco](https://github.com/jhonnaker1/bmcoco) 0.5.15, the bare metal Tandy Color Computer emulator, which is a fork of [BMA800XL](https://github.com/aminch/bma800xl), the bare metal Atari 800XL emulator for the Raspberry Pi. Both are under the GNU General Public License version 3. BMA800XL's kernel, display, sound, network and web UI code is used here, including its Raspberry Pi 4 and Pi 5 display, sound and GPU drivers, as merged into BMCoco up to BMA800XL 1.4.2; BMCoco's menu, keyboard, joystick and simulator code is the base of BMSpectrum's. Later additions: screen captures and the web UI's media controls, from BMA800XL through BMCoco 0.5.16, and the three picture buffers and picture layout on the Pi 4 and 5, from [BMApple2](https://github.com/jhonnaker1/bmapple2).
 
 ## circle-stdlib
 

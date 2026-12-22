@@ -51,6 +51,7 @@
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
 #include "peripherals.h"
+#include "web_requests.h"
 #include "fusecfg.h"
 #include "osd.h"
 
@@ -377,6 +378,8 @@ static void show_frame(void)
 	int w, h;
 	if (osd_view)
 		return;
+	/* Upright, and before anything is drawn over it. */
+	bmspectrum_capture_frame(pic_pixels, FB_W, pic_w, pic_h);
 	copy_picture();
 	shown_size(&w, &h);
 	if (bmspectrum_tape_recording())
@@ -462,8 +465,18 @@ static const int16_t silence[1024];
 static void open_sound(void)
 {
 	unsigned ms = (unsigned) host_option_int("audio_buffer_ms", 60);
-	if (ms < 20)
-		ms = 20;
+	/* The Pi 5's HDMI sound plays 32 ms blocks and pads a short one with
+	   silence, so it breaks up below 40 ms, and the Pi 4's below 32 ms
+	   (BMA800XL 1.4.7). */
+#if defined(RASPPI) && RASPPI >= 5
+	const unsigned least = 40;
+#elif defined(RASPPI) && RASPPI == 4
+	const unsigned least = 32;
+#else
+	const unsigned least = 20;
+#endif
+	if (ms < least)
+		ms = least;
 	if (ms > 500)
 		ms = 500;
 	ao_volume = host_option_int("volume", 70);
@@ -717,7 +730,7 @@ int bmspectrum_open_file(const char *path)
 {
 	fuse_open_request request;
 	fuse_host_operation_result result;
-	int questions = 0;
+	int questions = 0, had_tape;
 	const char *dot = strrchr(path, '.');
 	char unzipped[512], why[240];
 	/* A .zip: what is in it, chosen by name (see unzip.c). */
@@ -729,6 +742,7 @@ int bmspectrum_open_file(const char *path)
 		say("BMSpectrum: unzipped %s", unzipped);
 		return bmspectrum_open_file(unzipped);
 	}
+	had_tape = bmspectrum_tape_present();
 	bmspectrum_save_disks();
 	bmspectrum_tape_opening();
 	/* A +D disk needs the +D fitted, and so on. */
@@ -752,7 +766,41 @@ int bmspectrum_open_file(const char *path)
 	bmspectrum_disk_opened(path);
 	bmspectrum_tape_opened(path);
 	bmspectrum_snapshot_opened(path);
+	bmspectrum_menu_opened(path, had_tape);
 	return TRUE;
+}
+
+int bmspectrum_insert_disk(int controller, int slot, const char *path)
+{
+	fuse_open_request request;
+	fuse_host_operation_result result;
+	int questions = 0;
+	bmspectrum_save_disks();
+	/* The same file in two drives: each would save over the other. */
+	bmspectrum_eject_disks_from(path);
+	memset(&request, 0, sizeof request);
+	result = fuse_host_insert_disk_file(controller, slot, path, &request);
+	while (result == FUSE_HOST_OPERATION_NEEDS_DECISION && questions++ < 8)
+		result = answer_open(&request);
+	if (result != FUSE_HOST_OPERATION_OK) {
+		say("BMSpectrum: can't insert %s (%d)", path, (int) result);
+		return FALSE;
+	}
+	say("BMSpectrum: inserted %s", path);
+	bmspectrum_disk_opened(path);
+	bmspectrum_snapshot_opened(path);
+	return TRUE;
+}
+
+void bmspectrum_eject_disk(int controller, int slot)
+{
+	fuse_open_request next;
+	fuse_media_decision_id id = 0;
+	bmspectrum_save_disks();
+	memset(&next, 0, sizeof next);
+	/* One that couldn't be saved is let go, as in answer_open(). */
+	if (fuse_host_eject_disk(controller, slot, &id) == FUSE_HOST_OPERATION_NEEDS_DECISION)
+		fuse_host_answer_disk_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL, &next);
 }
 
 /* Fuse writes files as they change, and the SD card's file system caches
@@ -795,11 +843,13 @@ void emu_autostart_interrupt(const char *path)
 
 int bmspectrum_pending_requests(void)
 {
-	return request_power >= 0 || request_coldstart || request_autostart;
+	return request_power >= 0 || request_coldstart || request_autostart
+	       || bmspectrum_web_capture_waiting();
 }
 
 static void handle_requests(void)
 {
+	bmspectrum_web_requests();
 	if (request_autostart) {
 		request_autostart = FALSE;
 		say("Web UI: starting %s", autostart_path);
@@ -841,6 +891,8 @@ void bmspectrum_idle(void)
 		bmspectrum_tape_tick();
 		sync_files();
 	}
+	/* Media requests are done without closing the menus. */
+	bmspectrum_web_requests();
 	if (request_power >= 0)
 		handle_requests();
 }
@@ -912,6 +964,11 @@ static void process_input(void)
 		if (usage == KEY_TURBO) {
 			if (pressed)
 				bmspectrum_set_turbo(!turbo);
+			continue;
+		}
+		if (usage == KEY_CAPTURE || usage == USAGE_PRINT_SCREEN) {
+			if (pressed)
+				bmspectrum_capture_key();
 			continue;
 		}
 		if (usage == KEY_RESET) {
@@ -1024,6 +1081,7 @@ static void fuse_diagnostic(void *context, fuse_diagnostic_level level, const ch
 static int start_fuse(const char *machine)
 {
 	static const fuse_host_resources resources = { NULL, acquire_rom };
+	static const fuse_host_callbacks callbacks = { .diagnostic = fuse_diagnostic };
 	fuse_host_config *config = fuse_host_config_alloc();
 	fuse_init_result result;
 	if (config == NULL)
@@ -1031,8 +1089,7 @@ static int start_fuse(const char *machine)
 	fuse_host_config_set_machine(config, machine);
 	fuse_host_config_set_sound(config, 1);
 	fuse_host_config_set_auto_load(config, 1);
-	fuse_host_config_set_diagnostics(config, fuse_diagnostic, NULL);
-	result = fuse_host_prepare(config, &resources);
+	result = fuse_host_prepare(config, &resources, &callbacks);
 	fuse_host_config_free(config);
 	if (result != FUSE_INIT_READY) {
 		say("BMSpectrum: Fuse did not start (%d)", (int) result);

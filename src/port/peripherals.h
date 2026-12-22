@@ -72,6 +72,9 @@ void bmspectrum_eject_microdrive(int n);
    can't be. */
 int bmspectrum_attach_hard_disk(void);
 void bmspectrum_eject_hard_disk(void);
+/* The image attached, in PATH ("" if none). FALSE if no interface is
+   fitted. */
+int bmspectrum_hard_disk_file(char *path, size_t size);
 
 /* As disks.c's, for these; it calls them. */
 void bmspectrum_drives_tick(void);

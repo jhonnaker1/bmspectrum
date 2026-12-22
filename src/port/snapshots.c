@@ -30,6 +30,11 @@
 /* What was opened last, without its folder and type: "Manic Miner". */
 static char program[BASE_LENGTH + 1];
 
+const char *bmspectrum_program_name(void)
+{
+	return program;
+}
+
 void bmspectrum_snapshot_opened(const char *path)
 {
 	const char *slash = strrchr(path, '/');

@@ -28,6 +28,7 @@
 #include "fuse-host-media.h"
 #include "peripherals/ide/divide.h"
 #include "peripherals/ide/divmmc.h"
+#include "peripherals/ide/nemoide.h"
 #include "peripherals/ide/simpleide.h"
 #include "peripherals/ide/zxatasp.h"
 #include "peripherals/ide/zxcf.h"
@@ -194,6 +195,7 @@ static int hard_disk_dirty(void)
 {
 	switch (bmspectrum_hard_disk_type()) {
 	case PERIPH_TYPE_SIMPLEIDE: return simpleide_dirty(LIBSPECTRUM_IDE_MASTER);
+	case PERIPH_TYPE_NEMOIDE: return nemoide_dirty(LIBSPECTRUM_IDE_MASTER);
 	case PERIPH_TYPE_ZXATASP: return zxatasp_dirty(LIBSPECTRUM_IDE_MASTER);
 	case PERIPH_TYPE_DIVIDE: return divide_dirty(LIBSPECTRUM_IDE_MASTER);
 	case PERIPH_TYPE_ZXCF: return zxcf_has_dirty_media();
@@ -218,7 +220,7 @@ static void save_hard_disk(void)
 	}
 }
 
-static int attached_file(char *path, size_t size)
+int bmspectrum_hard_disk_file(char *path, size_t size)
 {
 	fuse_mass_storage_info *info = NULL;
 	int active = FALSE;
@@ -239,7 +241,7 @@ void bmspectrum_eject_hard_disk(void)
 {
 	fuse_media_decision_id id = 0;
 	char path[PATH_SIZE];
-	if (!attached_file(path, sizeof path) || path[0] == '\0')
+	if (!bmspectrum_hard_disk_file(path, sizeof path) || path[0] == '\0')
 		return;
 	save_hard_disk();
 	if (fuse_host_eject_mass_storage(bmspectrum_hard_disk_type(), LIBSPECTRUM_IDE_MASTER, &id)
@@ -252,7 +254,7 @@ int bmspectrum_attach_hard_disk(void)
 	fuse_media_decision_id id = 0;
 	const char *image = host_option("hard_disk_image", "");
 	char path[PATH_SIZE];
-	if (image == NULL || image[0] == '\0' || !attached_file(path, sizeof path)
+	if (image == NULL || image[0] == '\0' || !bmspectrum_hard_disk_file(path, sizeof path)
 	    || path[0] != '\0')
 		return TRUE;
 	if (fuse_host_insert_mass_storage(bmspectrum_hard_disk_type(), LIBSPECTRUM_IDE_MASTER,
@@ -297,7 +299,7 @@ int bmspectrum_eject_drives_from(const char *root)
 		look_at(n);
 		ejected++;
 	}
-	if (attached_file(path, sizeof path) && path[0] != '\0'
+	if (bmspectrum_hard_disk_file(path, sizeof path) && path[0] != '\0'
 	    && strncasecmp(path, root, strlen(root)) == 0) {
 		id = 0;
 		if (fuse_host_eject_mass_storage(bmspectrum_hard_disk_type(), LIBSPECTRUM_IDE_MASTER,
