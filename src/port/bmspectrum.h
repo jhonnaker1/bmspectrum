@@ -119,6 +119,18 @@ const char *bmspectrum_tape_file(void);
 /* Its USB stick was pulled out. */
 void bmspectrum_tape_file_gone(void);
 
+/* ---- snapshots.c ------------------------------------------------------------- */
+
+/* A file was opened: snapshots saved from now on are named after it. */
+void bmspectrum_snapshot_opened(const char *path);
+/* A name for the next snapshot that isn't taken ("Manic Miner-1"). */
+void bmspectrum_snapshot_name(char *name, size_t size);
+/* TRUE if NAME can be a file's name; and if there is one called that. */
+int bmspectrum_snapshot_name_ok(const char *name);
+int bmspectrum_snapshot_exists(const char *name);
+/* Saves the Spectrum as it is to snapshots/NAME.szx on the SD card. */
+int bmspectrum_save_snapshot(const char *name);
+
 /* ---- platform.c, again --------------------------------------------------------- */
 
 /* Copies LENGTH bytes of the Spectrum's memory, as the Z80 sees it, from

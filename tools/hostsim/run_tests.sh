@@ -356,6 +356,52 @@ mkdir -p "$OUT/tapero/tapes" && cp "$FILES/test.tap" "$OUT/tapero/tapes/ro.tap" 
 savetape tapero tapes/ro.tap "1500 quit\n"
 check_log tapero "Saved to tape .*tapes/saved-1.tap" "with a read only tape in, SAVE makes a new one"
 
+echo "Saving snapshots"
+# savesnap NAME MACHINE KEYS PROGRAM RUN: types PROGRAM on MACHINE (KEYS get
+# it to BASIC) and saves a snapshot from the menu, with the name it offers.
+# Another start, as a 48K, opens it and types RUN.
+SNAPKEYS="$K_F12 $K_DOWN $K_ENTER"
+savesnap() {
+    run "$1" "machine=$2" "${3}700 type $4\\\\n\n$(keys 1000 15 $SNAPKEYS $K_ENTER)1100 audio\n1101 quit\n"
+    mkdir -p "$OUT/$1/load/roms" && cp "$ROMS"/*.rom "$OUT/$1/load/roms/"
+    (cd "$OUT/$1/load" && printf "200 run ../snapshots/snapshot-1.szx\n300 type $5\\\\n\n500 $DUMP a.scr\n501 quit\n" | \
+        BMSPECTRUM_CMDLINE="root=. machine=48" "$SIM" > log.txt 2>&1)
+    check_screen "$1/load" a.scr "^42$" "a $2 snapshot goes on where it was"
+}
+TOBASIC="$(keys 500 15 $K_DOWN $K_ENTER)"
+savesnap snapsave48 48 "" "10 p 6*7" r
+check_audio snapsave48
+savesnap snapsave128 128 "$TOBASIC" "10 print 6*7" run
+savesnap snapsaveplus3 plus3 "$TOBASIC" "10 print 6*7" run
+savesnap snapsave2068 2068 "" "10 p 6*7" r
+# The name: from what was opened, the next free; / isn't taken; and one that
+# is there is replaced only after a Yes (No is where the question starts).
+# The menu opens again on the item last chosen.
+K_DELETE=76; K_A=4; K_SLASH=56
+run snapname "machine=48" "100 run test.sna\n$(keys 300 15 $SNAPKEYS $K_ENTER)$(keys 400 15 $K_F12 $K_ENTER $K_ENTER)$(keys 500 15 $K_F12 $K_ENTER $K_SLASH $K_ENTER $K_ENTER $K_DELETE $K_A $K_ENTER)700 quit\n"
+if [ "$(ls "$OUT/snapname/snapshots" 2>/dev/null | tr '\n' ' ')" = "a.szx test-1.szx test-2.szx " ]; then
+    pass "snapname: named after the program, numbered, or as typed"
+else
+    fail snapname "snapshots/ has: $(ls "$OUT/snapname/snapshots" 2>/dev/null | tr '\n' ' ')"
+fi
+for answer in no yes; do
+    name=snapreplace$answer
+    mkdir -p "$OUT/$name/snapshots" && echo old > "$OUT/$name/snapshots/a.szx"
+    up=; [ $answer = yes ] && up=$K_UP
+    run "$name" "machine=48" "$(keys 300 15 $SNAPKEYS $K_DELETE $K_A $K_ENTER $up $K_ENTER)600 quit\n"
+    old=no; [ "$(head -c 3 "$OUT/$name/snapshots/a.szx")" = old ] && old=yes
+    if [ $old != $answer ] && [ "$(ls "$OUT/$name/snapshots")" = a.szx ]; then
+        pass "$name: one with that name is replaced only if the answer is Yes"
+    else
+        fail "$name" "answer $answer, but the old one is there: $old"
+    fi
+done
+# snapshots/ can't be written: it says so, and leaves nothing behind.
+mkdir -p "$OUT/snapfail/snapshots" && chmod a-w "$OUT/snapfail/snapshots"
+run snapfail "machine=48" "$(keys 300 15 $SNAPKEYS $K_ENTER)500 quit\n"
+chmod u+w "$OUT/snapfail/snapshots"
+check_log snapfail "Can't save snapshot" "a snapshot that can't be written is reported"
+
 echo "Sound"
 ENV="BMSPECTRUM_SIM_WAV=sound.wav" run beep "machine=128" "${BASIC128}260 type beep 1,0\\\\n\n450 audio\n451 quit\n"
 check_tone beep 261.6 "BEEP 1,0 is middle C"
@@ -438,13 +484,13 @@ else
 fi
 
 echo "The menu"
-# The main menu opens on Open a File; Tape is below it, then Machine.
+# The main menu opens on Open a File; below it are Save Snapshot, Tape and Machine.
 run menuopen "machine=48" "$(keys 200 15 $K_F12 $K_ENTER 23 $K_ENTER)400 $DUMP a.scr\n401 audio\n402 quit\n"
 check_screen menuopen a.scr "^SNA OK$" "Open a File opens a snapshot (T jumps to test.sna)"
 check_audio menuopen
-run menutape "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_ENTER $K_ENTER 23 $K_ENTER $K_ESC $K_ESC)400 type j\"\"\\\\n\n700 $DUMP a.scr\n701 quit\n"
+run menutape "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_DOWN $K_ENTER $K_ENTER 23 $K_ENTER $K_ESC $K_ESC)400 type j\"\"\\\\n\n700 $DUMP a.scr\n701 quit\n"
 check_screen menutape a.scr "^TAPE OK$" "Tape, Insert a Tape, then LOAD \"\" loads it"
-run menumachine "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_ENTER)600 $DUMP a.scr\n601 quit\n"
+run menumachine "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_ENTER)600 $DUMP a.scr\n601 quit\n"
 check_screen menumachine a.scr "© 1986 Sinclair Research Ltd" "Machine changes a 48K to a 128"
 if grep -q '^machine=128$' "$OUT/menumachine/bmspectrum.cfg" 2>/dev/null; then
     pass "menumachine: the choice is saved in bmspectrum.cfg"

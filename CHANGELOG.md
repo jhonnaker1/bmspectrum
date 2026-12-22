@@ -12,6 +12,8 @@
   later; the disk as it was is kept as `.bak`
 - What a program saves to tape goes on the end of the `.tap` or `.tzx` that is
   in, or on a new tape in the `tapes` folder
+- Save Snapshot in the menu keeps the running program, on any machine, as a
+  `.szx` in the `snapshots` folder
 - Tapes load themselves, and fast
 - USB gamepads and joysticks on the GPIO header as Kempston, Sinclair,
   Cursor, Fuller or Timex joysticks

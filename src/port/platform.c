@@ -741,6 +741,7 @@ int bmspectrum_open_file(const char *path)
 	say("BMSpectrum: opened %s", path);
 	bmspectrum_disk_opened(path);
 	bmspectrum_tape_opened(path);
+	bmspectrum_snapshot_opened(path);
 	return TRUE;
 }
 

@@ -6,8 +6,6 @@ seconds.
 
 ## What it can't do yet
 
-- **Save a snapshot.** Saving to tape and to disk works (see Saving to tape and
-  Saving to disk).
 - **Use a mouse**, a printer, or the interfaces Fuse has besides the +D and
   the joysticks: there is no menu for them.
 - It has not been run on a real Raspberry Pi yet, only in a simulator on a
@@ -47,6 +45,7 @@ starting with it.
 | Item           | What it does |
 |----------------|--------------|
 | Open a File    | Open a tape (which then loads itself), snapshot, disk or cartridge (see Files) |
+| Save Snapshot  | Keep the running program as it is, to go on with later (see Saving a snapshot) |
 | Tape           | Insert a tape without loading it, play or stop it, rewind, eject; Fast Loading |
 | Machine        | Which Spectrum to emulate (see Machines) |
 | Joysticks      | The interface each of the two joysticks is plugged into, and which gamepad it is (see Joysticks) |
@@ -86,6 +85,19 @@ set `traps=0` in `cmdline.txt`, which has the ROM load them in real time.
 
 To load a tape by hand, choose *Insert a Tape* in *Tape*, close the menu, and
 type `LOAD ""` (on a 48K: **J**, then **Ctrl+P** twice, and Enter).
+
+### Saving a snapshot
+
+*Save Snapshot* in the menu keeps the Spectrum exactly as it is: open the file
+later, and the program goes on from there. It works on every machine, and with
+games that have no saving of their own.
+
+It offers a name made from the program's, such as `Manic Miner-1`; press Enter
+to take it, or type another (**Delete** clears it). Snapshots go in the SD
+card's `snapshots` folder, as `.szx` files, which most Spectrum emulators open.
+
+The tape or disk in use isn't part of a snapshot. If the program needs its disk
+again, open the disk first and then the snapshot: opening a disk starts it.
 
 ### Saving to tape
 

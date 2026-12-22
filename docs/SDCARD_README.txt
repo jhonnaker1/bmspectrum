@@ -22,7 +22,8 @@ They can be in .zip archives.
 What a program saves to a tape, or to a +3 or +D disk, is written to its
 file two seconds later: wait for "Saved" on the screen before switching
 off. The tape or disk as it was is kept as .bak. With no .tap or .tzx tape
-in, saves go to tapes/saved-1.tap.
+in, saves go to tapes/saved-1.tap. Save Snapshot in the menu (F12) keeps
+the running program in the snapshots folder.
 
 Video is 720p at 60 Hz, which every display takes. A Spectrum runs at 50
 Hz: on a Pi Zero, 2 or 3 scrolling is smoother with hdmi_mode=19 in

@@ -208,6 +208,31 @@ static int open_file(void)
 	return TRUE;
 }
 
+/* TRUE if one was saved: the menu closes, and the program goes on. */
+static int save_snapshot(void)
+{
+	char name[OSD_COLS - 3];
+	bmspectrum_snapshot_name(name, sizeof name);
+	for (;;) {
+		if (!osd_edit("Save Snapshot: its name", name, sizeof name, FALSE))
+			return FALSE;
+		if (!bmspectrum_snapshot_name_ok(name)) {
+			osd_message("A name can't have \\ / : * ? \" < > or |, "
+			            "or start or end with a dot or space.", TRUE);
+			continue;
+		}
+		if (!bmspectrum_snapshot_exists(name)
+		    || osd_confirm("Save Snapshot", "Replace the one with that name?"))
+			break;
+		if (osd_closing())
+			return FALSE;
+	}
+	if (bmspectrum_save_snapshot(name))
+		return TRUE;
+	osd_message("The snapshot could not be saved. Is the SD card full?", TRUE);
+	return FALSE;
+}
+
 /* ---- Tape -------------------------------------------------------------------- */
 
 static void tape_menu(void)
@@ -262,6 +287,7 @@ static void tape_menu(void)
 					if (r == FUSE_HOST_OPERATION_OK) {
 						snprintf(tape_name, sizeof tape_name, "%s", path);
 						bmspectrum_tape_opened(path);
+						bmspectrum_snapshot_opened(path);
 					} else
 						osd_message("Fuse could not open that tape.", TRUE);
 				}
@@ -968,7 +994,7 @@ static void offer_reboot(void)
 void bmspectrum_menu(void)
 {
 	enum {
-		M_OPEN, M_TAPE, M_MACHINE, M_JOYSTICKS, M_VIDEO, M_KEYBOARD, M_SOUND,
+		M_OPEN, M_SNAPSHOT, M_TAPE, M_MACHINE, M_JOYSTICKS, M_VIDEO, M_KEYBOARD, M_SOUND,
 		M_NETWORK, M_TURBO, M_RESET, M_HARD_RESET, M_ABOUT, M_REBOOT, M_OFF
 	};
 	static int sel = 2;
@@ -982,6 +1008,7 @@ void bmspectrum_menu(void)
 			{bmspectrum_machine_description(), NULL, OSD_ITEM_LABEL, -1},
 			{"", NULL, OSD_ITEM_LABEL, -1},
 			{"Open a File", NULL, OSD_ITEM_SUBMENU, M_OPEN},
+			{"Save Snapshot", NULL, OSD_ITEM_SUBMENU, M_SNAPSHOT},
 			{"Tape", tape_name[0] ? base_name(tape_name) : NULL, OSD_ITEM_SUBMENU, M_TAPE},
 			{"Machine", machine_name(), OSD_ITEM_SUBMENU, M_MACHINE},
 			{"Joysticks", NULL, OSD_ITEM_SUBMENU, M_JOYSTICKS},
@@ -1001,6 +1028,7 @@ void bmspectrum_menu(void)
 
 		switch (chosen) {
 		case M_OPEN: leave = open_file(); break;
+		case M_SNAPSHOT: leave = save_snapshot(); break;
 		case M_TAPE: tape_menu(); break;
 		case M_MACHINE: leave = machine_menu(); break;
 		case M_JOYSTICKS: joysticks_menu(); break;
