@@ -14,7 +14,7 @@ projects. It wouldn't be possible without them, or without Fuse by Philip
 Kendall and others; see the [third-party](docs/THIRD_PARTY.md)
 acknowledgements.
 
-> **Status:** version 0.1.0, in development. The kernels build for every
+> **Status:** version 0.1.0, the first release. The kernels build for every
 > board, and the Pi 4's has loaded a tape in the QEMU emulator, but
 > BMSpectrum has not been run on a real Raspberry Pi yet.
 
@@ -63,8 +63,9 @@ and [docs/PI5.md](docs/PI5.md).
 ## Getting started
 
 1. Format an SD card as FAT32.
-2. Copy the contents of `build/sdcard/`, after building (see below), to the
-   root of the card.
+2. Download `bmspectrum-v….zip` from the
+   [latest release](https://github.com/jhonnaker1/bmspectrum/releases/latest)
+   and copy what is in it to the root of the card.
 3. Copy your Spectrum files to the card. The `tapes`, `snapshots` and `disks`
    folders are there for them, but any folder works.
 4. Boot the Pi with a USB keyboard connected. A 48K Spectrum starts. Press

@@ -1,8 +1,8 @@
 # Installation
 
-BMSpectrum has no release to download yet: build the SD card's files
-yourself (see [BUILDING.md](BUILDING.md)). It has not been run on a real
-Raspberry Pi yet either.
+BMSpectrum has not been run on a real Raspberry Pi yet, only in a simulator on
+a PC: please report what happens on yours, in the
+[issues](https://github.com/jhonnaker1/bmspectrum/issues).
 
 ## What you need
 
@@ -15,9 +15,11 @@ Raspberry Pi yet either.
 
 ## Prepare the SD card
 
-1. Build the files with `./build_sdcard.sh`; they are in `build/sdcard/`.
+1. Download `bmspectrum-v….zip` from the
+   [latest release](https://github.com/jhonnaker1/bmspectrum/releases/latest)
+   and unzip it. (Or build the files: see [BUILDING.md](BUILDING.md).)
 2. Format the SD card as FAT32.
-3. Copy the contents of that folder to the root of the card, so that the
+3. Copy the contents of the unzipped folder to the root of the card, so that the
    kernels (`kernel_2712.img`, `kernel8-rpi4.img`, `kernel8-32.img`,
    `kernel7.img`, `kernel.img`) and `config.txt` are at the top level, not in
    a folder (a Pi 4 or 5 with them in a folder shows its firmware's "not

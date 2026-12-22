@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 – not released yet
+## 0.1.0 – 2026-12-22
 
 - First version: BMSpectrum, made from BMCoco 0.5.15, with the XRoar
   emulator replaced by Fuse 1.10.2 (and libspectrum 1.9.0, both with fixes made since, and zlib 1.4)
