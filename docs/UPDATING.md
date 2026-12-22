@@ -26,6 +26,7 @@ them:
 | `src/port/snapshots.c` | Save Snapshot |
 | `src/port/screen_capture.c`, `screen_capture_name.c` | PNG screen captures, on zlib |
 | `src/port/web_requests.c` | What the web UI asks for, done between frames: inserting, ejecting, screen captures |
+| `src/port/menu_profiles.c`, `profile_summary.c` | The *Profiles* page, and what each profile sets up |
 | `src/port/hdmimode.c` | *Refresh Rate* on the Pi Zero, 2 and 3 |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
 | `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |

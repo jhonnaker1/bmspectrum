@@ -39,8 +39,9 @@
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
 // POST /api/screen-capture, POST /api/webui/disable, and attach and detach
-// for /api/drive, /api/microdrive, /api/tape and /api/hard-disk (in
-// webui_media.cpp).
+// for /api/drive, /api/microdrive, /api/tape and /api/hard-disk, and detach
+// for /api/cartridge (in webui_media.cpp), GET /api/profiles, and switch,
+// rename and delete for /api/profiles (in webui_profiles.cpp).
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
 // (Authorization: Basic base64(<user>:<pin>)); the username is ignored.
@@ -55,6 +56,7 @@
 #include "webui_http.h"
 #include "webui_machine.h"
 #include "webui_media.h"
+#include "webui_profiles.h"
 #include "../port/web_requests.h"
 
 #include <circle/bcmpropertytags.h>
@@ -632,6 +634,29 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
       return FALSE;
     }
     WebUiMediaRequest(socket, target, query);
+    return FALSE;
+  }
+
+  if (is_get && strcmp(target, "/api/profiles") == 0) {
+    WebUiProfiles(socket);
+    return FALSE;
+  }
+
+  if (is_post && (strcmp(target, "/api/profiles/switch") == 0 ||
+                  strcmp(target, "/api/profiles/rename") == 0 ||
+                  strcmp(target, "/api/profiles/delete") == 0)) {
+    // Same cross-site protection as /api/fs/save above.
+    if (!HasHeader(request, "x-bmspectrum-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMSpectrum-Web header\n");
+      return FALSE;
+    }
+    if (strcmp(target, "/api/profiles/switch") == 0) {
+      WebUiProfileSwitch(socket, query);
+    } else if (strcmp(target, "/api/profiles/rename") == 0) {
+      WebUiProfileRename(socket, query);
+    } else {
+      WebUiProfileDelete(socket, query);
+    }
     return FALSE;
   }
 

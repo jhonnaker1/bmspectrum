@@ -23,7 +23,7 @@
 // Atari's drives D1: to D8:, cartridge, cassette and hard disk.
 //
 // Modified for BMSpectrum: the Media card shows the drives the Spectrum has
-// now, its microdrives, tape and hard disk.
+// now, its microdrives, tape, cartridges and hard disk.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
 // storage meters, what is in the machine, and the reboot / shut down / hard
@@ -234,8 +234,9 @@ async function mediaRequest(button, run, done) {
   pollStatusSoon();
 }
 
-// The disk drives the machine has now, its microdrives, the tape and the hard
-// disk, from "drives", "microdrives", "tape" and "hard_disk" in /api/status.
+// The disk drives the machine has now, its microdrives, the tape, a
+// cartridge if one is in, and the hard disk, from "drives", "microdrives",
+// "tape", "cartridges" and "hard_disk" in /api/status.
 function renderMedia(s) {
   const card = $("media-card");
   card.hidden = !Array.isArray(s.drives);
@@ -243,17 +244,26 @@ function renderMedia(s) {
   const box = $("media-list");
   box.textContent = "";
 
-  const row = (kind, unit, label, image, loaded, none, tags) => {
+  const row = (kind, unit, label, image, loaded, none, tags, ask) => {
     const name = imageName(image) || (loaded ? "the " + kind : "");
     mediaRow(box, label, image, loaded ? "inserted" : none, loaded && {
       text: "Eject", title: "Eject " + name + " from " + label,
-      run: () => api.detachMedia(kind, unit), done: "Ejected " + name + ".",
+      ask, run: () => api.detachMedia(kind, unit), done: "Ejected " + name + ".",
     }, tags);
   };
   for (const d of s.drives) row("drive", d.unit, d.name, d, d.loaded, "empty");
   for (const m of s.microdrives || []) row("microdrive", m.unit, m.name, m, m.loaded, "empty");
   const tape = s.tape || {};
   row("tape", null, "Tape", tape, tape.loaded, "none");
+  for (const c of s.cartridges || []) {
+    row("cartridge", c.unit, "Cartridge", c, true, "none",
+        [{ text: c.name, cls: "kind" }],
+        () => popupConfirm({
+          title: "Eject " + (imageName(c) || "the cartridge") + "?",
+          text: "The Spectrum is reset, and starts without it.",
+          ok: "Eject",
+        }));
+  }
   const disk = s.hard_disk || {};
   if (disk.interface) {
     row("hard-disk", null, "Hard disk", disk, !!disk.path, "none",

@@ -22,7 +22,7 @@
  * and the screen capture's states). The queue of media requests follows
  * BMC64's emu_media_interrupt() (third_party/common/ui.c).
  *
- * Modified for BMSpectrum: its drives, microdrives, tape and hard disk; the
+ * Modified for BMSpectrum: its drives, microdrives, tape, cartridges and hard disk; the
  * reboot, power off, hard reset and autostart requests stay in platform.c.
  */
 
@@ -98,7 +98,7 @@ void bmspectrum_web_capture_done(int saved, const char *name)
 
 enum {
 	MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_MDR_INSERT, MEDIA_MDR_EJECT, MEDIA_TAPE_INSERT,
-	MEDIA_TAPE_EJECT, MEDIA_HD_INSERT, MEDIA_HD_EJECT
+	MEDIA_TAPE_EJECT, MEDIA_HD_INSERT, MEDIA_HD_EJECT, MEDIA_CART_EJECT
 };
 
 struct media_request {
@@ -166,6 +166,11 @@ int bmspectrum_request_tape_insert(const char *path)
 int bmspectrum_request_tape_eject(void)
 {
 	return queue_media(MEDIA_TAPE_EJECT, 0, NULL);
+}
+
+int bmspectrum_request_cartridge_eject(int unit)
+{
+	return queue_media(MEDIA_CART_EJECT, unit, NULL);
 }
 
 int bmspectrum_request_hard_disk_insert(const char *path)
@@ -286,6 +291,10 @@ static void do_media_request(const struct media_request *request)
 	case MEDIA_TAPE_EJECT:
 		log_media("eject tape", "");
 		bmspectrum_eject_tape();
+		break;
+	case MEDIA_CART_EJECT:
+		log_media("eject cartridge", "");
+		bmspectrum_eject_cartridge(unit);
 		break;
 	case MEDIA_HD_INSERT:
 		log_media("hard disk image", path);

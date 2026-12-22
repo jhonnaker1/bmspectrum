@@ -116,6 +116,11 @@ check_log() {
     fi
 }
 
+# setting NAME LINE: the run's bmspectrum.cfg has LINE
+setting() {
+    tr -d '\r' < "$OUT/$1/bmspectrum.cfg" 2>/dev/null | grep -qx -- "$2"
+}
+
 # check_no_log NAME REGEX MESSAGE: the log must not contain REGEX
 check_no_log() {
     if grep -Eq "$2" "$OUT/$1/log.txt"; then
@@ -623,7 +628,7 @@ check_log mdrnone "can't open x.mdr: A microdrive needs if1-2.rom" "a microdrive
 TOPERIPH="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
 run menuperiph "machine=48" "200 type p2+2\\\\n\n$(keys 300 15 $TOPERIPH $K_ENTER $K_DOWN $K_DOWN $K_ENTER)500 shot menu.ppm\n$(keys 510 15 $K_ESC $K_ESC)800 $DUMP a.scr\n801 quit\n"
 check_screen menuperiph a.scr "© 1982 Sinclair Research Ltd" "choosing a disk interface resets the Spectrum"
-if grep -q '^disk_interface=disciple$' "$OUT/menuperiph/bmspectrum.cfg" 2>/dev/null; then
+if setting menuperiph 'disk_interface=disciple'; then
     pass "menuperiph: the choice is saved in bmspectrum.cfg"
 else
     fail menuperiph "bmspectrum.cfg: $(cat "$OUT/menuperiph/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
@@ -671,7 +676,7 @@ run menutape "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_DOWN $K_ENTER $K_ENTE
 check_screen menutape a.scr "^TAPE OK$" "Tape, Insert a Tape, then LOAD \"\" loads it"
 run menumachine "machine=48" "$(keys 200 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_ENTER)600 $DUMP a.scr\n601 quit\n"
 check_screen menumachine a.scr "© 1986 Sinclair Research Ltd" "Machine changes a 48K to a 128"
-if grep -q '^machine=128$' "$OUT/menumachine/bmspectrum.cfg" 2>/dev/null; then
+if setting menumachine 'machine=128'; then
     pass "menumachine: the choice is saved in bmspectrum.cfg"
 else
     fail menumachine "bmspectrum.cfg: $(cat "$OUT/menumachine/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
@@ -679,7 +684,7 @@ fi
 # The menu names the machine that runs: a 48K, when the one set has no ROMs
 # or a snapshot brought it. Choosing it then sets it.
 run menufallback "machine=pentagon" "100 key 40 1\n103 key 40 0\n$(keys 300 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_ENTER)500 quit\n"
-if grep -q '^machine=48$' "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null; then
+if setting menufallback 'machine=48'; then
     pass "menufallback: Machine starts on the 48K running in place of a Pentagon"
 else
     fail menufallback "bmspectrum.cfg: $(cat "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
@@ -687,10 +692,19 @@ fi
 # Network, Time Zone: eight below UTC is India's UTC+5:30.
 D7="$K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN"
 run timezone "machine=48" "$(keys 200 10 $K_F12 $D7 $K_DOWN $K_DOWN $K_ENTER $D7 $K_ENTER $D7 $K_DOWN $K_ENTER)600 quit\n"
-if grep -q '^timezone=330$' "$OUT/timezone/bmspectrum.cfg" 2>/dev/null; then
+if setting timezone 'timezone=330'; then
     pass "timezone: UTC+5:30 is saved as 330 minutes"
 else
     fail timezone "bmspectrum.cfg: $(cat "$OUT/timezone/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
+fi
+# Network, Sync Time Now (eight below Network): the clock line, seen in two
+# pictures of the page, changes by itself as the lookup starts and ends.
+ENV="BMSPECTRUM_IP=192.168.1.50" run clock "machine=48 network=wifi" "$(keys 200 10 $K_F12 $D7 $K_DOWN $K_DOWN $K_ENTER $D7 $K_DOWN)400 shot before.ppm\n$(keys 410 10 $K_ENTER)450 shot syncing.ppm\n700 shot after.ppm\n701 quit\n"
+if [ -s "$OUT/clock/syncing.ppm" ] && ! cmp -s "$OUT/clock/before.ppm" "$OUT/clock/syncing.ppm" \
+    && ! cmp -s "$OUT/clock/syncing.ppm" "$OUT/clock/after.ppm"; then
+    pass "clock: Sync Time Now shows on the Network page, which is brought up to date"
+else
+    fail clock "the Network page's clock didn't change (see out/clock/)"
 fi
 run menuwait "machine=48" "$(keys 200 10 $K_F12)800 audio\n801 quit\n"
 check_audio menuwait
@@ -809,7 +823,7 @@ check_log media "frame 22[2-9]: media 0:\+3 Disk A=\[\] 1:\+3 Disk B=\[blank.dsk
 check_log media "Web UI: can't use two.dsk" "a drive the machine hasn't is refused"
 check_log media "frame 23[5-9]: media 0:\+3 Disk A=\[\] 1:\+3 Disk B=\[\] tape=\[\] hd=\[\] interface=\[.+\]" "and all of them come out"
 check_log media "refused: webui eject disk 0" "a full queue refuses"
-if grep -q '^hard_disk_image=$' "$OUT/media/bmspectrum.cfg" 2>/dev/null; then
+if setting media 'hard_disk_image='; then
     pass "media: ejecting the hard disk is kept for the next boot"
 else
     fail media "bmspectrum.cfg: $(tr '\n' ' ' < "$OUT/media/bmspectrum.cfg" 2>/dev/null)"
@@ -828,6 +842,76 @@ if unchanged mediasave blank.dsk; then
     fail mediasave "blank.dsk hasn't changed"
 else
     pass "mediasave: a disk written to is saved before it is ejected"
+fi
+}
+
+SECTIONS+=(section_cartridges)
+section_cartridges() {
+echo "Cartridges"
+# Eject Cartridge is in the main menu, below Tape, only while one is in; it
+# asks first (Yes is above No).
+EJECT="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_UP $K_ENTER"
+run cartif2 "machine=48" "100 run cart.rom\n300 $DUMP in.scr\n301 webui media\n$(keys 310 10 $EJECT)335 shot menu.ppm\n600 $DUMP out.scr\n601 webui media\n620 quit\n"
+check_screen cartif2 in.scr "CART OK in Interface 2" "an Interface 2 cartridge starts"
+check_log cartif2 "frame 30[1-9]: media cart0:Interface 2=\[.*cart.rom\] tape" "and is listed for the web UI"
+check_screen cartif2 out.scr "1982 Sinclair Research" "Eject Cartridge brings the Spectrum's own ROM back"
+check_log cartif2 "frame 60[1-9]: media tape" "and it is no longer listed"
+run cartdock "machine=2068" "100 run cart.dck\n400 $DUMP in.scr\n401 webui media\n$(keys 410 10 $EJECT)800 $DUMP out.scr\n801 webui media\n820 quit\n"
+check_screen cartdock in.scr "^DOCK OK" "a Timex cartridge starts"
+check_log cartdock "frame 40[1-9]: media cart1:Timex dock=\[.*cart.dck\] tape" "and is listed for the web UI"
+check_screen cartdock out.scr "Timex|Sinclair" "Eject Cartridge brings the Timex back"
+check_log cartdock "frame 80[1-9]: media tape" "and it is no longer listed"
+# From the web UI, with a menu open too; and with nothing in, nothing happens.
+run cartweb "machine=48" "100 run cart.rom\n$(keys 300 10 $K_F12)320 webui eject cart 0\n321 webui media\n$(keys 330 10 $K_ESC)600 $DUMP out.scr\n610 type p6*7\\\\n\n800 webui eject cart 0\n801 webui eject cart 1\n802 webui eject cart 7\n850 $DUMP b.scr\n860 quit\n"
+check_log cartweb "frame 32[1-9]: media tape" "the web UI ejects it"
+check_screen cartweb out.scr "1982 Sinclair Research" "which resets the Spectrum"
+check_screen cartweb b.scr "^42" "ejecting from an empty slot doesn't"
+}
+
+SECTIONS+=(section_profiles)
+section_profiles() {
+echo "Profiles"
+P=$OUT/profiles
+K_P=19; K_N=17; K_D=7; K_T=23; K_F=9
+mkdir -p "$P"
+printf 'machine=128\nwebui=0\nvolume=60\n' > "$P/bmspectrum.cfg"
+cp "$P/bmspectrum.cfg" "$P/before.cfg"
+# boot N SCRIPT: a boot of the card in out/profiles, its log in logN.txt.
+boot() { run profiles "" "$2"; cp "$P/log.txt" "$P/log$1.txt"; }
+# Menu, P twice (Peripherals, Profiles), N(ew from Current Settings), a name.
+boot 1 "$(keys 120 10 $K_F12 $K_P $K_P $K_ENTER)165 shot menu.ppm\n$(keys 170 10 $K_N $K_ENTER)200 type My Game\n$(keys 300 10 $K_ENTER)500 quit\n"
+if grep -q "reboot requested" "$P/log1.txt" && grep -q "^profile=my-game" "$P/profiles/active.txt" 2>/dev/null &&
+   grep -qi "^name=My Game" "$P/profiles/my-game/profile.txt"; then
+    pass "profiles: a new one is made and rebooted into"
+else
+    fail profiles "no new profile (see out/profiles/log1.txt)"
+fi
+if setting profiles/profiles/my-game volume=60 && setting profiles/profiles/my-game machine=128 &&
+   ! grep -q "^webui" "$P/profiles/my-game/bmspectrum.cfg" && cmp -s "$P/bmspectrum.cfg" "$P/before.cfg"; then
+    pass "profiles: it has the settings, without the shared ones, and Main's are untouched"
+else
+    fail profiles "wrong settings in the new profile or in Main's bmspectrum.cfg"
+fi
+# In the profile: Tape, Fast Loading off; then its page in Select Profile.
+boot 2 "$(keys 120 10 $K_F12 $K_T $K_ENTER $K_F $K_ENTER $K_ESC $K_P $K_P)205 shot main.ppm\n$(keys 210 10 $K_ENTER $K_ENTER)235 shot select.ppm\n$(keys 240 10 $K_DOWN $K_ENTER)265 shot page.ppm\n270 quit\n"
+if setting profiles/profiles/my-game fastload=0 && cmp -s "$P/bmspectrum.cfg" "$P/before.cfg"; then
+    pass "profiles: a setting changed in it is only its own"
+else
+    fail profiles "fastload isn't only in the profile (see out/profiles/log2.txt)"
+fi
+# Select Profile, Main (the first), Switch and Reboot (above Back).
+boot 3 "$(keys 120 10 $K_F12 $K_P $K_P $K_ENTER $K_ENTER $K_ENTER $K_UP)195 shot switch.ppm\n$(keys 200 10 $K_ENTER)400 quit\n"
+if grep -q "reboot requested" "$P/log3.txt" && grep -q "^profile=main" "$P/profiles/active.txt"; then
+    pass "profiles: switching back to Main"
+else
+    fail profiles "didn't switch to Main (see out/profiles/log3.txt)"
+fi
+# D(elete Profile), the profile, Delete This Profile, Yes (above No).
+boot 4 "$(keys 120 10 $K_F12 $K_P $K_P $K_ENTER $K_D $K_ENTER $K_ENTER $K_UP $K_ENTER $K_UP)225 shot delete.ppm\n$(keys 230 10 $K_ENTER)280 quit\n"
+if [ -d "$P/profiles" ] && [ ! -e "$P/profiles/my-game" ] && cmp -s "$P/bmspectrum.cfg" "$P/before.cfg"; then
+    pass "profiles: deleted, and Main's settings are still untouched"
+else
+    fail profiles "not deleted (see out/profiles/log4.txt)"
 fi
 }
 

@@ -6,7 +6,8 @@ Pi 5, 500, 4, 400, 3, Zero 2 W, 2, Zero or Zero W from it, with a USB
 keyboard or gamepad connected.
 
 It starts as a 48K Spectrum. Press F12 for the menu: open a file, tape,
-machine, joysticks, video, keyboard, sound, network.
+machine, joysticks, video, keyboard, sound, network. Profiles there keeps
+several setups to switch between.
 
   F12           Menu                F10 / Shift+F10  Reset / hard reset
   F11           Full speed          Shift+Space      BREAK

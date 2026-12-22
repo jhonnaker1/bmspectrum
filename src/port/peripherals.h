@@ -18,6 +18,8 @@
 enum { PERIPH_DISK, PERIPH_HARD_DISK, PERIPH_SOUND, PERIPH_GROUPS };
 int bmspectrum_periph_choice(int group);
 const char *bmspectrum_periph_name(int group, int choice);   /* NULL after the last */
+/* The one a setting ID stands for in bmspectrum.cfg; "" for none. */
+const char *bmspectrum_periph_id_name(int group, const char *id);
 const char *bmspectrum_periph_roms(int group, int choice);   /* or NULL */
 /* FALSE if the one chosen isn't there: the machine can't have it, or its
    ROM is missing. */

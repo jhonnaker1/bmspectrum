@@ -111,6 +111,12 @@ const char *bmspectrum_periph_name(int group, int choice)
 	return groups[group].choice[choice].name;
 }
 
+const char *bmspectrum_periph_id_name(int group, const char *id)
+{
+	int i = find(group, id);
+	return i == 0 ? "" : groups[group].choice[i].name;
+}
+
 const char *bmspectrum_periph_roms(int group, int choice)
 {
 	return groups[group].choice[choice].roms;

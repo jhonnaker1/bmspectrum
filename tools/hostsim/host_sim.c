@@ -41,7 +41,7 @@
  *   <frame> webui capture          a screen capture; its result is printed
  *   <frame> webui media            print what is in the machine
  *   <frame> webui disk|mdr <unit> <path>, tape|hd <path>  insert an image
- *   <frame> webui eject disk|mdr <unit>, eject tape|hd
+ *   <frame> webui eject disk|mdr|cart <unit>, eject tape|hd
  *   <frame> run <path>             the web UI starts a file
  *   <frame> peek <mark> <count>    print COUNT bytes of the Spectrum's memory
  *                                  after the 4 characters MARK
@@ -78,6 +78,7 @@
 #include <sys/socket.h>
 
 #include "../../src/host.h"
+#include "../../src/settings.h"
 #include "../../src/port/bmspectrum.h"
 #include "../../src/port/web_requests.h"
 #include "live.h"
@@ -109,64 +110,25 @@ static const char *option(const char *name)
 	return NULL;
 }
 
-/* Settings changed by the menu, which win over BMSPECTRUM_CMDLINE, as
-   bmspectrum.cfg does on the Pi. Saved to ./bmspectrum.cfg. */
-static char set_name[48][24], set_value[48][72];
-static int n_set;
-
+/* Settings changed by the menu, which win over BMSPECTRUM_CMDLINE, as on the
+   Pi: src/settings.c, in the directory the simulator runs in. */
 int host_option_set(const char *name, const char *value)
 {
-	int i;
-	for (i = 0; i < n_set; i++)
-		if (strcmp(set_name[i], name) == 0)
-			break;
-	if (i == n_set) {
-		if (n_set == 48)
-			return 0;
-		snprintf(set_name[n_set++], sizeof(set_name[0]), "%s", name);
-	}
-	snprintf(set_value[i], sizeof(set_value[0]), "%s", value);
-	return 1;
+	return settings_set(name, value);
 }
 
 int host_options_save(void)
 {
-	FILE *f = fopen("bmspectrum.cfg", "w");
-	int i;
-	if (f == NULL)
-		return 0;
-	for (i = 0; i < n_set; i++)
-		fprintf(f, "%s=%s\n", set_name[i], set_value[i]);
-	return fclose(f) == 0;
-}
-
-/* ./bmspectrum.cfg from an earlier run, as the Pi reads it at boot. */
-static void load_settings(void)
-{
-	char line[160];
-	FILE *f = fopen("bmspectrum.cfg", "r");
-	if (f == NULL)
-		return;
-	while (fgets(line, sizeof(line), f) != NULL) {
-		char *eq = strchr(line, '=');
-		line[strcspn(line, "\r\n")] = '\0';
-		if (eq != NULL && line[0] != '#') {
-			*eq = '\0';
-			host_option_set(line, eq + 1);
-		}
-	}
-	fclose(f);
+	return settings_save();
 }
 
 const char *host_option(const char *name, const char *default_value)
 {
-	const char *v = option(name);
-	int i;
-	for (i = 0; i < n_set; i++)
-		if (strcmp(set_name[i], name) == 0)
-			v = set_value[i];
+	const char *v = settings_get(name);
 	static char ret[8][256];
 	static int slot;
+	if (v == NULL)
+		v = option(name);
 	/* No start-up screen unless BMSPECTRUM_CMDLINE asks for one (splash=1):
 	   the tests count frames from the start. */
 	if (v == NULL && strcmp(name, "splash") == 0)
@@ -615,6 +577,8 @@ static void web_media_command(const char *args)
 		queued = bmspectrum_request_disk_eject(unit);
 	} else if (sscanf(args, "eject mdr %d", &unit) == 1) {
 		queued = bmspectrum_request_microdrive_eject(unit);
+	} else if (sscanf(args, "eject cart %d", &unit) == 1) {
+		queued = bmspectrum_request_cartridge_eject(unit);
 	} else if (strcmp(args, "eject tape") == 0) {
 		queued = bmspectrum_request_tape_eject();
 	} else if (strcmp(args, "eject hd") == 0) {
@@ -649,6 +613,10 @@ static void web_answers(void)
 				        m.drive[i].path, m.drive[i].loaded ? "+" : "");
 			for (i = 0; i < m.microdrives; i++)
 				fprintf(stderr, " mdr%d=[%s]", i, m.microdrive[i]);
+			for (i = 0; i < BMSPECTRUM_MEDIA_CARTRIDGES; i++)
+				if (m.cartridge[i].loaded)
+					fprintf(stderr, " cart%d:%s=[%s]", i, m.cartridge[i].name,
+					        m.cartridge[i].path);
 			fprintf(stderr, " tape=[%s]%s hd=[%s] interface=[%s]\n", m.tape,
 			        m.tape_present ? "+" : "", m.hard_disk, m.hard_disk_interface);
 			media_asked = 0;
@@ -1038,6 +1006,29 @@ void host_network_status(char *text, unsigned size)
 		snprintf(text, size, "Off");
 }
 
+/* The network clock: the Mac's own, set, once the pretend network is on;
+   Sync Time Now shows "syncing" for two seconds. */
+static double clock_sync_until;
+
+enum host_clock_state host_clock_status(int *minute, unsigned *retry)
+{
+	char ip[32];
+	time_t now = time(NULL);
+	struct tm tm;
+	*retry = 0;
+	*minute = -1;
+	if (!host_network_address(ip, sizeof(ip)))
+		return HOST_CLOCK_OFF;
+	localtime_r(&now, &tm);
+	*minute = tm.tm_hour * 60 + tm.tm_min;
+	return host_time() < clock_sync_until ? HOST_CLOCK_SYNCING : HOST_CLOCK_IDLE;
+}
+
+void host_clock_sync(void)
+{
+	clock_sync_until = host_time() + 2.0;
+}
+
 /* BMSPECTRUM_WIFI=1 pretends Wi-Fi is running, with a few networks around. */
 int host_wifi_scan(struct host_wifi_ap *aps, int max)
 {
@@ -1151,7 +1142,7 @@ int main(void)
 	r = getenv("BMSPECTRUM_REFRESH_LATER");
 	if (r)
 		refresh_later = atof(r);
-	load_settings();
+	settings_load();
 	bmspectrum_main();
 	return 0;
 }

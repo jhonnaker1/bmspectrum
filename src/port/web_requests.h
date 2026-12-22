@@ -23,7 +23,7 @@
  * BMC64's emu_media_interrupt() (third_party/common/ui.c).
  *
  * Modified for BMSpectrum: the drives the Spectrum has, its microdrives,
- * tape and hard disk, in one header.
+ * tape, cartridges and hard disk, in one header.
  */
 
 #ifndef BMSPECTRUM_WEB_REQUESTS_H
@@ -38,6 +38,7 @@ extern "C" {
 #define BMSPECTRUM_MEDIA_DRIVES 8        /* listed at most */
 #define BMSPECTRUM_MEDIA_SLOTS 4         /* a disk interface has at most */
 #define BMSPECTRUM_MEDIA_MICRODRIVES 2   /* as the menu has */
+#define BMSPECTRUM_MEDIA_CARTRIDGES 2    /* Interface 2 and the Timex dock */
 #define BMSPECTRUM_MEDIA_PATH_MAX 512
 /* Requests that can wait at once. */
 #define BMSPECTRUM_MEDIA_QUEUE 4
@@ -56,6 +57,12 @@ struct bmspectrum_media {
 	char microdrive[BMSPECTRUM_MEDIA_MICRODRIVES][BMSPECTRUM_MEDIA_PATH_MAX];
 	int tape_present;
 	char tape[BMSPECTRUM_MEDIA_PATH_MAX];
+	/* A cartridge that a snapshot brought has no file. */
+	struct bmspectrum_media_cartridge {
+		int loaded;
+		char name[16];       /* where it goes: "Interface 2" */
+		char path[BMSPECTRUM_MEDIA_PATH_MAX];
+	} cartridge[BMSPECTRUM_MEDIA_CARTRIDGES];
 	/* The hard disk interface fitted, or "", and its image. */
 	char hard_disk_interface[48];
 	char hard_disk[BMSPECTRUM_MEDIA_PATH_MAX];
@@ -75,7 +82,7 @@ int bmspectrum_media_get(unsigned ticket, struct bmspectrum_media *media);
 /* Each queues a request and returns FALSE if BMSPECTRUM_MEDIA_QUEUE are
    already waiting. They are done in the order sent, also while a menu is
    open, without closing it. UNIT is a drive's in struct bmspectrum_media, or
-   a microdrive from 0. Whether a file could be used is only seen in
+   a microdrive or cartridge from 0. Whether a file could be used is only seen in
    bmspectrum_media_get() afterwards, and in the log. */
 int bmspectrum_request_disk_insert(int unit, const char *path);
 int bmspectrum_request_disk_eject(int unit);
@@ -83,6 +90,8 @@ int bmspectrum_request_microdrive_insert(int unit, const char *path);
 int bmspectrum_request_microdrive_eject(int unit);
 int bmspectrum_request_tape_insert(const char *path);
 int bmspectrum_request_tape_eject(void);
+/* Resets the Spectrum. */
+int bmspectrum_request_cartridge_eject(int unit);
 /* Kept for the next boot, as in the menu. Ignored while no hard disk
    interface is fitted. */
 int bmspectrum_request_hard_disk_insert(const char *path);

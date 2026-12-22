@@ -43,7 +43,9 @@ FUSE_OBJS := $(addprefix $(BUILD)/zlib/,$(ZLIB_SRCS:.c=.o)) \
              $(addprefix $(BUILD)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 FUSE_LIB := $(BUILD)/libfuse.a
 
-OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
+OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/settings.o \
+       src/profiles/profile_boot.o src/profiles/profile_kv.o src/profiles/profile_store.o \
+       src/port/menu_profiles.o src/port/profile_summary.o \
        src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
        src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
        src/port/unzip.o src/port/disks.o src/port/tapes.o src/port/snapshots.o src/port/hdmimode.o \
@@ -51,7 +53,7 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
        src/port/screen_capture_name.o src/port/web_requests.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
-       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_assets.o \
+       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_profiles.o src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
        src/kms/common/modes.o
 
@@ -199,7 +201,7 @@ LIBS := $(FUSE_LIB) \
 	$(CIRCLEHOME)/lib/sched/libsched.a \
 	$(CIRCLEHOME)/lib/libcircle.a
 
-EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d \
+EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d src/profiles/*.d \
               src/av/*.o src/av/*.d src/kms/common/*.o src/kms/common/*.d \
               src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \

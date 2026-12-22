@@ -220,6 +220,13 @@ void bmspectrum_forget_hard_disk(void);
 /* What is in the machine (web_requests.h). */
 struct bmspectrum_media;
 void bmspectrum_media_read(struct bmspectrum_media *media);
+/* Takes the cartridge out of slot N (as in struct bmspectrum_media), which
+   resets the Spectrum. FALSE if there is none. */
+int bmspectrum_eject_cartridge(int n);
+/* What the menu calls machine ID (Fuse's), or ID itself if there is none. */
+const char *bmspectrum_machine_name(const char *id);
+/* The menu's Profiles page (menu_profiles.c). */
+void bmspectrum_profiles_menu(void);
 /* TRUE if the roms folder has every ROM machine ID (Fuse's) needs; if
    not, their names in MISSING. */
 int bmspectrum_machine_roms(const char *id, char *missing, size_t size);

@@ -38,6 +38,11 @@
 - Pi 4 and 5: a frame that takes a little too long is shown as soon as it is
   ready, with three picture buffers, and the picture keeps its shape on 5:4
   monitors (1280x1024), from BMApple2
+- Profiles, from BMA800XL and BMCoco: complete setups, each with its own
+  settings, to switch between in the menu or the web UI
+- The Network page shows the clock, and has *Sync Time Now*, from BMA800XL
+- *Eject Cartridge* in the menu and the web UI, for Interface 2 (`.rom`) and
+  Timex (`.dck`) cartridges
 - Kernels for the Raspberry Pi Zero, 2, 3, 4 and 5
 
 Earlier history is BMCoco's: see its

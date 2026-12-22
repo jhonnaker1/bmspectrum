@@ -33,6 +33,10 @@ static const char *const joystick_names[JOYSTICK_TYPE_COUNT + 1] = {
 	"Sinclair 2 (1 2 3 4 5)", "Timex 1", "Timex 2", "Fuller", NULL
 };
 
+static const char *const joystick_short_names[JOYSTICK_TYPE_COUNT] = {
+	"None", "Cursor", "Kempston", "Sinclair 1", "Sinclair 2", "Timex 1", "Timex 2", "Fuller"
+};
+
 const char *const *bmspectrum_joystick_type_names(void)
 {
 	return joystick_names;
@@ -41,6 +45,15 @@ const char *const *bmspectrum_joystick_type_names(void)
 const char *bmspectrum_joystick_type_id(int type)
 {
 	return type >= 0 && type < JOYSTICK_TYPE_COUNT ? joystick_ids[type] : "none";
+}
+
+const char *bmspectrum_joystick_id_name(const char *id)
+{
+	int i;
+	for (i = 0; i < JOYSTICK_TYPE_COUNT; i++)
+		if (i != JOYSTICK_TYPE_NONE && strcmp(id, joystick_ids[i]) == 0)
+			return joystick_short_names[i];
+	return "";
 }
 
 /* Joystick N's (0 or 1) interface from the settings: by default joystick 1

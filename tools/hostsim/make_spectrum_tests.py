@@ -263,6 +263,34 @@ def write_blank_images(out):
             f.write(data)
 
 
+def write_cartridges(out, rom):
+    """cart.rom, an Interface 2 cartridge: the 48K's own ROM with another
+    start-up message. cart.dck, for a Timex dock: one that writes on the
+    screen, in chunk 0 (0000-1FFF)."""
+    old, new = b'1982 Sinclair Research', b'CART OK in Interface 2'
+    assert rom.count(old) == 1 and len(old) == len(new)
+    with open(os.path.join(out, 'cart.rom'), 'wb') as f:
+        f.write(rom.replace(old, new))
+
+    text, start, data = b'DOCK OK', 0x100, 0x200
+    # An LROS cartridge's header: its type, start address and the chunks it
+    # uses, a 0 bit for each.
+    chunk = bytearray(0x2000)
+    chunk[0:5] = bytes([0, 1, start & 0xff, start >> 8, 0xfe])
+    code = bytearray([0xf3])                                   # di
+    for line in range(8):
+        glyphs = bytes(rom[0x3d00 + (ch - 0x20) * 8 + line] for ch in text)
+        source, target = data + line * len(text), 0x4000 + (line << 8)
+        chunk[source:source + len(text)] = glyphs
+        code += bytes([0x21, source & 0xff, source >> 8,       # ld hl,source
+                       0x11, target & 0xff, target >> 8,       # ld de,target
+                       0x01, len(text), 0, 0xed, 0xb0])        # ld bc,n: ldir
+    code += bytes([0x18, 0xfe])                                # jr $
+    chunk[start:start + len(code)] = code
+    with open(os.path.join(out, 'cart.dck'), 'wb') as f:
+        f.write(bytes([0, 2, 0, 0, 0, 0, 0, 0, 0]) + chunk)
+
+
 def main():
     out, rom_path = sys.argv[1], sys.argv[2]
     rom = open(rom_path, 'rb').read()
@@ -276,6 +304,7 @@ def main():
     write_saver(os.path.join(out, 'saver.z80'), rom)
     write_ports(os.path.join(out, 'ports.sna'), rom)
     write_hdf(os.path.join(out, 'disk.hdf'))
+    write_cartridges(out, rom)
     write_zip(os.path.join(out, 'test.zip'), rom)
     write_tap_gz(os.path.join(out, 'test.tap.gz'), os.path.join(out, 'test.tap'))
     write_dsk(os.path.join(out, 'blank.dsk'))

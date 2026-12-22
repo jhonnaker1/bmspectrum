@@ -97,6 +97,9 @@ card has everything.
 
 ## Testing on a PC
 
+`tools/profiles_test/run_tests.sh` tests the profiles and settings files
+(`src/profiles/`, `src/settings.c`), in a folder standing in for the card.
+
 `tools/hostsim` builds the emulator port (Fuse plus `src/port/`) for the PC,
 with a simulated display, sound and input in place of the Raspberry Pi. It
 runs scripted tests: starting each machine, typing, tapes, snapshots,
@@ -125,7 +128,7 @@ tools/pi4scaler/run_tests.sh
 tools/pi4kms/run_tests.sh
 ```
 
-`build_sdcard.sh` runs all three first and stops if any test fails;
+`build_sdcard.sh` runs all four first and stops if any test fails;
 `--skip-tests` leaves them out.
 
 ## The web UI
@@ -146,6 +149,8 @@ with `tools/gen_webui_assets.py` whenever an asset changes.
 | `src/fbl.*`, `crt_pi_*`      | Display layer and CRT shaders (from BMC64)  |
 | `src/vchiqsound*`            | Sound through the VideoCore (from BMC64)    |
 | `src/options.*`              | `cmdline.txt` options                       |
+| `src/settings.*`             | `bmspectrum.cfg`, which the menu saves (from BMCoco) |
+| `src/profiles/`              | Profiles (from BMC64 and BMA800XL)          |
 | `src/host.h`                 | Interface between kernel and emulator       |
 | `src/port/`                  | The emulator port: see [UPDATING.md](UPDATING.md) for each file |
 | `tools/gen_fuse.sh`          | Makes Fuse's and libspectrum's generated sources |
@@ -158,6 +163,8 @@ with `tools/gen_webui_assets.py` whenever an asset changes.
 | `src/kms/common/`            | Shared Pi 4/5 filter kernels and mode calculations |
 | `src/kms/pi4/`               | Pi 4 direct display driver and PHY          |
 | `src/kms/pi5/`               | Pi 5 direct display driver and PHY          |
+| `tools/profiles_test`        | PC test of the profiles and settings files (from BMC64) |
+| `tools/sdcard/`              | A folder in place of the SD card, for the tests |
 | `tools/hostsim`              | PC test harness                             |
 | `tools/pi4scaler`            | PC test of shared Pi 4/5 ARM scaling and CRT rendering |
 | `tools/pi4kms`               | PC test of the Pi 4 display driver's calculations |

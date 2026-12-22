@@ -35,9 +35,11 @@ FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
              joystick.o menu.o osd.o unzip.o disks.o tapes.o snapshots.o hdmimode.o \
              peripherals.o drives.o noscaler.o screen_capture.o screen_capture_name.o \
-             web_requests.o)
+             web_requests.o menu_profiles.o profile_summary.o)
+CORE_OBJS := $(addprefix $(OUT)/bmspectrum/,settings.o profiles/profile_boot.o profiles/profile_kv.o \
+             profiles/profile_store.o sdcard/sd_fs_file.o) $(OUT)/sd_fs_posix.o
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
-OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
+OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(CORE_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
 $(OUT)/bmspectrum_sim: $(OBJS)
 	$(CC) -o $@ $(OBJS) -lm
@@ -62,16 +64,28 @@ $(OUT)/fuse-gen/obj/%.o: $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
 
+CORE_HEADERS := $(ROOT)/src/settings.h $(wildcard $(ROOT)/src/profiles/*.h) $(ROOT)/src/sdcard/sd_fs.h
+
 $(OUT)/port/screen_capture.o: CFLAGS += -I $(ZLIB)
 
 $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
                  $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/peripherals.h $(ROOT)/src/port/osd.h \
-                 $(ROOT)/src/port/web_requests.h $(ROOT)/src/host.h $(GEN_STAMP)
+                 $(ROOT)/src/port/web_requests.h $(ROOT)/src/port/profile_summary.h $(ROOT)/src/host.h \
+                 $(CORE_HEADERS) $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(FUSE_INCLUDES) -I $(BMSPECTRUM_PORT) \
 	      -c -o $@ $<
 
-$(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
+$(OUT)/bmspectrum/%.o: $(ROOT)/src/%.c $(CORE_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -Wall -Wextra -c -o $@ $<
+
+# The card is the directory the simulator runs in.
+$(OUT)/sd_fs_posix.o: $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -Wall -c -o $@ $<
+
+$(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/settings.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 

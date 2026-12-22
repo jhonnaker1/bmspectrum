@@ -38,6 +38,7 @@
 #include "fuse-tape.h"
 
 #include "../host.h"
+#include "../profiles/profiles.h"
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
 #include "fusecfg.h"
@@ -348,6 +349,54 @@ static int tape_menu(void)
 	}
 }
 
+/* ---- Cartridges --------------------------------------------------------------- */
+
+static const struct {
+	fuse_cartridge_slot slot;
+	const char *name;
+} cartridge_slots[BMSPECTRUM_MEDIA_CARTRIDGES] = {
+	{FUSE_CARTRIDGE_INTERFACE2, "Interface 2"},
+	{FUSE_CARTRIDGE_TIMEX_DOCK, "Timex dock"},
+};
+
+/* TRUE if there is a cartridge in slot N (from 0), and its file in PATH: ""
+   for one that a snapshot brought. */
+static int cartridge_in(int n, char *path, size_t size)
+{
+	fuse_cartridge_info *info = NULL;
+	int loaded = FALSE;
+	path[0] = '\0';
+	if (fuse_host_copy_cartridge_info(cartridge_slots[n].slot, &info) == FUSE_HOST_OPERATION_OK
+	    && info != NULL && info->loaded) {
+		loaded = TRUE;
+		snprintf(path, size, "%s", info->filename != NULL ? info->filename : "");
+	}
+	fuse_cartridge_info_free(info);
+	return loaded;
+}
+
+int bmspectrum_eject_cartridge(int n)
+{
+	char path[8];
+	if (n < 0 || n >= BMSPECTRUM_MEDIA_CARTRIDGES || !cartridge_in(n, path, sizeof path))
+		return FALSE;
+	/* The Spectrum is reset: what programs wrote is saved first. */
+	bmspectrum_save_disks();
+	bmspectrum_stop_recording();
+	return fuse_host_eject_cartridge(cartridge_slots[n].slot) == FUSE_HOST_OPERATION_OK;
+}
+
+/* TRUE if it was taken out: the menu closes, for the Spectrum to start. */
+static int eject_cartridge(int n)
+{
+	if (!osd_confirm("Eject Cartridge", "Take it out? The Spectrum is reset."))
+		return FALSE;
+	if (bmspectrum_eject_cartridge(n))
+		return TRUE;
+	osd_message("Fuse could not eject the cartridge.", TRUE);
+	return FALSE;
+}
+
 /* ---- Machine ----------------------------------------------------------------- */
 
 /* The machines, by Fuse's ids, and the ROM files each needs. */
@@ -392,6 +441,15 @@ int bmspectrum_roms_present(const char *roms, char *missing, size_t size)
 		         missing[0] ? ", " : "", name);
 	}
 	return missing[0] == '\0';
+}
+
+const char *bmspectrum_machine_name(const char *id)
+{
+	int i;
+	for (i = 0; i < NUM_MACHINES; i++)
+		if (strcmp(id, machines[i].id) == 0)
+			return machines[i].name;
+	return id;
 }
 
 static int machine_roms(int i, char *missing, size_t size)
@@ -783,6 +841,11 @@ void bmspectrum_media_read(struct bmspectrum_media *media)
 	media->tape_present = bmspectrum_tape_present();
 	if (media->tape_present)
 		copy_name(media->tape, sizeof media->tape, tape_name);
+	for (i = 0; i < BMSPECTRUM_MEDIA_CARTRIDGES; i++) {
+		struct bmspectrum_media_cartridge *c = &media->cartridge[i];
+		c->loaded = cartridge_in(i, c->path, sizeof c->path);
+		copy_name(c->name, sizeof c->name, cartridge_slots[i].name);
+	}
 	if (bmspectrum_hard_disk_file(media->hard_disk, sizeof media->hard_disk))
 		copy_name(media->hard_disk_interface, sizeof media->hard_disk_interface,
 		          bmspectrum_periph_name(PERIPH_HARD_DISK,
@@ -1180,15 +1243,53 @@ static int scan_wifi(void)
 	return aps[chosen].secure && wifi_psk[0] == '\0' ? 2 : 1;
 }
 
+/* The Network page's status line and clock (from BMA800XL), brought up to
+   date once a second while the page is shown. */
+static char network_status[64], clock_text[32];
+static double next_clock_check;
+
+static void clock_status(char *text, size_t size)
+{
+	int minute;
+	unsigned retry;
+	enum host_clock_state state = host_clock_status(&minute, &retry);
+	if (minute >= 0)
+		snprintf(text, size, "%02d:%02d%s", minute / 60, minute % 60,
+		         state == HOST_CLOCK_SYNCING ? " (syncing)" : "");
+	else if (state == HOST_CLOCK_OFF)
+		snprintf(text, size, "Not set");
+	else if (state == HOST_CLOCK_IDLE && retry > 0)
+		snprintf(text, size, "Not set (retry in %us)", retry);
+	else if (state == HOST_CLOCK_SYNCING)
+		snprintf(text, size, "Setting...");
+	else
+		snprintf(text, size, "Not set (waiting)");
+}
+
+static int network_page_changed(void)
+{
+	char status[sizeof(network_status)], clock[sizeof(clock_text)];
+	int changed;
+	if (host_time() < next_clock_check)
+		return FALSE;
+	next_clock_check = host_time() + 1.0;
+	host_network_status(status, sizeof(status));
+	clock_status(clock, sizeof(clock));
+	changed = strcmp(status, network_status) != 0 || strcmp(clock, clock_text) != 0;
+	strcpy(network_status, status);
+	strcpy(clock_text, clock);
+	return changed;
+}
+
 static void network_menu(void)
 {
 	enum { N_DEVICE, N_SCAN, N_SSID, N_PASSWORD, N_COUNTRY, N_WEBUI, N_PIN, N_TIMEZONE,
-	       N_REBOOT };
+	       N_SYNC, N_REBOOT };
 	static const char *const devices[] = {"off", "ethernet", "wifi", NULL};
 	static const char *const device_names[] = {"Off", "Ethernet", "Wi-Fi", NULL};
 	int sel = 2;
 	for (;;) {
-		char status[64], tz[16];
+		char tz[16];
 		const char *net = host_option("network", "off");
 		const char *pin = host_option("webui_pin", "");
 		int device = strcmp(net, "ethernet") == 0 ? 1 : strcmp(net, "wifi") == 0 ? 2 : 0;
@@ -1196,11 +1297,12 @@ static void network_menu(void)
 		int chosen, i;
 
 		read_wifi_config();
-		host_network_status(status, sizeof(status));
+		next_clock_check = 0;
+		network_page_changed();
 		time_zone_name(tz, sizeof(tz), minutes);
 		{
 			struct osd_item items[] = {
-				{status, NULL, OSD_ITEM_LABEL, -1},
+				{network_status, NULL, OSD_ITEM_LABEL, -1},
 				{"", NULL, OSD_ITEM_LABEL, -1},
 				{"Network", device_names[device], OSD_ITEM_SUBMENU, N_DEVICE},
 				{"Scan for Wi-Fi Networks", NULL, OSD_ITEM_SUBMENU, N_SCAN},
@@ -1210,11 +1312,15 @@ static void network_menu(void)
 				{"Web UI", NULL, check(setting_on("webui", TRUE)), N_WEBUI},
 				{"Web UI PIN", pin[0] ? pin : "(none)", OSD_ITEM_SUBMENU, N_PIN},
 				{"Time Zone", tz, OSD_ITEM_SUBMENU, N_TIMEZONE},
+				{"Clock", clock_text, OSD_ITEM_LABEL, -1},
+				{"Sync Time Now", NULL, 0, N_SYNC},
 				{"", NULL, OSD_ITEM_LABEL, -1},
 				{"Changes apply after a reboot.", NULL, OSD_ITEM_LABEL, -1},
 				{"Reboot Now", NULL, 0, N_REBOOT},
 			};
+			osd_menu_refresh(network_page_changed);
 			chosen = osd_menu("Network", items, sizeof(items) / sizeof(items[0]), &sel);
+			osd_menu_refresh(NULL);
 		}
 		switch (chosen) {
 		case N_DEVICE:
@@ -1275,6 +1381,12 @@ static void network_menu(void)
 			}
 			break;
 		}
+		case N_SYNC:
+			if (strcmp(net, "off") == 0)
+				osd_message("The network is off.", TRUE);
+			else
+				host_clock_sync();
+			break;
 		case N_REBOOT:
 			power(0);
 			return;
@@ -1343,8 +1455,8 @@ static void offer_reboot(void)
 void bmspectrum_menu(void)
 {
 	enum {
-		M_OPEN, M_SNAPSHOT, M_TAPE, M_MACHINE, M_JOYSTICKS, M_PERIPHERALS, M_VIDEO, M_KEYBOARD, M_SOUND,
-		M_NETWORK, M_TURBO, M_RESET, M_HARD_RESET, M_ABOUT, M_REBOOT, M_OFF
+		M_OPEN, M_SNAPSHOT, M_TAPE, M_CARTRIDGE, M_MACHINE = M_CARTRIDGE + BMSPECTRUM_MEDIA_CARTRIDGES,
+		M_JOYSTICKS, M_PERIPHERALS, M_VIDEO, M_KEYBOARD, M_SOUND, M_NETWORK, M_PROFILES, M_TURBO, M_RESET, M_HARD_RESET, M_ABOUT, M_REBOOT, M_OFF
 	};
 	static int sel = 2;
 	char title[48];
@@ -1353,12 +1465,21 @@ void bmspectrum_menu(void)
 	reboot_needed = FALSE;
 	osd_open();
 	for (;;) {
+		char cart[BMSPECTRUM_MEDIA_CARTRIDGES][512];
+		const char *cart_name[BMSPECTRUM_MEDIA_CARTRIDGES];
+		int cart_in[BMSPECTRUM_MEDIA_CARTRIDGES], c;
+		for (c = 0; c < BMSPECTRUM_MEDIA_CARTRIDGES; c++) {
+			cart_in[c] = cartridge_in(c, cart[c], sizeof cart[c]);
+			cart_name[c] = cart[c][0] ? base_name(cart[c]) : cartridge_slots[c].name;
+		}
 		struct osd_item items[] = {
 			{bmspectrum_machine_description(), NULL, OSD_ITEM_LABEL, -1},
 			{"", NULL, OSD_ITEM_LABEL, -1},
 			{"Open a File", NULL, OSD_ITEM_SUBMENU, M_OPEN},
 			{"Save Snapshot", NULL, OSD_ITEM_SUBMENU, M_SNAPSHOT},
 			{"Tape", tape_name[0] ? base_name(tape_name) : NULL, OSD_ITEM_SUBMENU, M_TAPE},
+			{"Eject Cartridge", cart_name[0], 0, M_CARTRIDGE},
+			{"Eject Cartridge", cart_name[1], 0, M_CARTRIDGE + 1},
 			{"Machine", machine_name(), OSD_ITEM_SUBMENU, M_MACHINE},
 			{"Joysticks", NULL, OSD_ITEM_SUBMENU, M_JOYSTICKS},
 			{"Peripherals", NULL, OSD_ITEM_SUBMENU, M_PERIPHERALS},
@@ -1366,6 +1487,7 @@ void bmspectrum_menu(void)
 			{"Keyboard", NULL, OSD_ITEM_SUBMENU, M_KEYBOARD},
 			{"Sound", NULL, OSD_ITEM_SUBMENU, M_SOUND},
 			{"Network", NULL, OSD_ITEM_SUBMENU, M_NETWORK},
+			{"Profiles", profiles_running()->name, OSD_ITEM_SUBMENU, M_PROFILES},
 			{"Full Speed (F11)", NULL, check(bmspectrum_turbo()), M_TURBO},
 			{"Reset (F10)", NULL, 0, M_RESET},
 			{"Hard Reset (Shift+F10)", NULL, 0, M_HARD_RESET},
@@ -1373,13 +1495,24 @@ void bmspectrum_menu(void)
 			{"Reboot", NULL, 0, M_REBOOT},
 			{"Shut Down", NULL, 0, M_OFF},
 		};
-		int chosen = osd_menu(title, items, sizeof(items) / sizeof(items[0]), &sel);
+		int n_items = sizeof(items) / sizeof(items[0]), n = 0, k, chosen;
 		int leave = FALSE;
+
+		/* Eject only what is in. */
+		for (k = 0; k < n_items; k++) {
+			int slot = items[k].id - M_CARTRIDGE;
+			if (slot < 0 || slot >= BMSPECTRUM_MEDIA_CARTRIDGES || cart_in[slot])
+				items[n++] = items[k];
+		}
+		chosen = osd_menu(title, items, n, &sel);
 
 		switch (chosen) {
 		case M_OPEN: leave = open_file(); break;
 		case M_SNAPSHOT: leave = save_snapshot(); break;
 		case M_TAPE: leave = tape_menu(); break;
+		case M_CARTRIDGE: case M_CARTRIDGE + 1:
+			leave = eject_cartridge(chosen - M_CARTRIDGE);
+			break;
 		case M_MACHINE: leave = machine_menu(); break;
 		case M_JOYSTICKS: joysticks_menu(); break;
 		case M_PERIPHERALS: leave = peripherals_menu(); break;
@@ -1387,6 +1520,7 @@ void bmspectrum_menu(void)
 		case M_KEYBOARD: keys_help(); break;
 		case M_SOUND: sound_menu(); break;
 		case M_NETWORK: network_menu(); break;
+		case M_PROFILES: bmspectrum_profiles_menu(); break;
 		case M_TURBO: bmspectrum_set_turbo(!bmspectrum_turbo()); break;
 		case M_RESET: bmspectrum_reset(FALSE); leave = TRUE; break;
 		case M_HARD_RESET: bmspectrum_reset(TRUE); leave = TRUE; break;

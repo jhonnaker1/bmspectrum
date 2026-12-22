@@ -31,6 +31,7 @@ acknowledgements.
 - USB sticks as well as the SD card (up to three)
 - A menu (F12) for everything: files, tape, machine, joysticks, video,
   sound, network
+- Profiles: complete setups, each with its own settings, to switch between
 - Optional Ethernet or Wi-Fi with BMC64's web UI: manage the SD card from a
   browser and start programs
 
@@ -116,6 +117,8 @@ src/fbl.cpp                Display (dispmanx layer, optional CRT shader), from B
 src/vchiqsound*.cpp        Sound over HDMI or the headphone jack, from BMC64
 src/network.cpp, webui/    Ethernet / Wi-Fi and the web UI, from BMC64
 src/host.h                 What the kernel offers the emulator
+src/settings.c             The menu's settings (bmspectrum.cfg)
+src/profiles/              Profiles, from BMC64 and BMA800XL
 src/port/                  Fuse's user interface, sound, timing, menu and joysticks
 src/port/fuse.mk           Which Fuse, libspectrum and zlib sources are built
 src/port/config/           Their build options
@@ -124,6 +127,7 @@ third_party/fuse           Fuse (submodule)
 third_party/libspectrum    Fuse's file format library (submodule)
 third_party/zlib           zlib (submodule)
 third_party/circle-stdlib  Circle and newlib (submodule)
+tools/profiles_test        Tests the profiles and settings files on a PC
 tools/hostsim              Runs the emulator port on a PC for testing
 tools/pi4scaler, pi4kms    Test the Pi 4/5 video code on a PC
 ```

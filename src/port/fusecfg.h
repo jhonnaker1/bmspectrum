@@ -13,6 +13,8 @@ int bmspectrum_apply_settings(void);
 
 /* Joystick N's (0 or 1) interface, a Fuse joystick_type_t; the menu's
    names for them (NULL at the end), and joy1=/joy2='s. */
+/* A type's name for its ID in bmspectrum.cfg; "" for none. */
+const char *bmspectrum_joystick_id_name(const char *id);
 int bmspectrum_joystick_type(int n);
 const char *const *bmspectrum_joystick_type_names(void);
 const char *bmspectrum_joystick_type_id(int type);

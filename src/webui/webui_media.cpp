@@ -27,7 +27,7 @@
 // src/port/media_request.h.
 //
 // Modified for BMSpectrum: the drives the Spectrum has now, by name, its
-// microdrives, tape and hard disk, through src/port/web_requests.h; one
+// microdrives, tape, cartridges and hard disk, through src/port/web_requests.h; one
 // function for every request.
 //
 
@@ -161,6 +161,17 @@ int WebUiMediaJson(char *out, unsigned size) {
       return -1;
     }
   }
+  // Only those in: most machines never have one.
+  if (!AppendTo("],\"cartridges\":[", out, size, &used)) return -1;
+  boolean first = TRUE;
+  for (int i = 0; i < BMSPECTRUM_MEDIA_CARTRIDGES; i++) {
+    if (!s_media.cartridge[i].loaded) continue;
+    if (!AppendDrive(first, i, s_media.cartridge[i].name, TRUE,
+                     s_media.cartridge[i].path, out, size, &used)) {
+      return -1;
+    }
+    first = FALSE;
+  }
   if (!AppendTo("],\"tape\":{\"loaded\":", out, size, &used) ||
       !AppendTo(s_media.tape_present ? "true," : "false,", out, size, &used) ||
       !AppendImageFields(s_media.tape, out, size, &used) ||
@@ -178,7 +189,8 @@ boolean WebUiMediaIsTarget(const char *target) {
   static const char *const targets[] = {
       "/api/drive/attach",      "/api/drive/detach", "/api/microdrive/attach",
       "/api/microdrive/detach", "/api/tape/attach",  "/api/tape/detach",
-      "/api/hard-disk/attach",  "/api/hard-disk/detach"};
+      "/api/hard-disk/attach",  "/api/hard-disk/detach",
+      "/api/cartridge/detach"};
   for (const char *t : targets) {
     if (strcmp(target, t) == 0) return TRUE;
   }
@@ -190,8 +202,9 @@ void WebUiMediaRequest(CSocket *socket, const char *target, const char *query) {
   const boolean drive = strncmp(target, "/api/drive/", 11) == 0;
   const boolean microdrive = strncmp(target, "/api/microdrive/", 16) == 0;
   const boolean tape = strncmp(target, "/api/tape/", 10) == 0;
+  const boolean cartridge = strncmp(target, "/api/cartridge/", 15) == 0;
   const int unit = Unit(query);
-  if ((drive || microdrive) && unit < 0) {
+  if ((drive || microdrive || cartridge) && unit < 0) {
     webhttp::SendText(socket, 400, "Bad Request", "missing unit\n");
     return;
   }
@@ -211,6 +224,7 @@ void WebUiMediaRequest(CSocket *socket, const char *target, const char *query) {
   }
   SendQueued(socket, drive        ? bmspectrum_request_disk_eject(unit)
                      : microdrive ? bmspectrum_request_microdrive_eject(unit)
+                     : cartridge  ? bmspectrum_request_cartridge_eject(unit)
                      : tape       ? bmspectrum_request_tape_eject()
                                   : bmspectrum_request_hard_disk_eject());
 }

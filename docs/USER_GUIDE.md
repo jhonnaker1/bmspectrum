@@ -22,6 +22,7 @@ seconds.
 | `tapes/`, `snapshots/`, `disks/` | For your Spectrum files (any folder works)  |
 | `printer/`       | What the Spectrum prints (made by BMSpectrum; see Peripherals) |
 | `unzipped/`      | The file last opened from each `.zip` (made by BMSpectrum; it can be deleted) |
+| `profiles/`      | Profiles (made by the first one, see Profiles)            |
 | `firmware/`      | Wi-Fi firmware                                              |
 
 ## USB sticks
@@ -46,13 +47,15 @@ starting with it.
 | Open a File    | Open a tape (which then loads itself), snapshot, disk or cartridge (see Files) |
 | Save Snapshot  | Keep the running program as it is, to go on with later (see Saving a snapshot) |
 | Tape           | Insert a tape without loading it, play or stop it, rewind, eject; Record (see Saving to tape); Fast Loading |
+| Eject Cartridge | Shown while a cartridge is in: takes it out, which resets the Spectrum |
 | Machine        | Which Spectrum to emulate (see Machines) |
 | Joysticks      | The interface each of the two joysticks is plugged into, and which gamepad it is (see Joysticks) |
 | Peripherals    | Disk and hard disk interfaces, microdrives, a Multiface, a mouse, a printer and sound boxes (see Peripherals) |
 | Video          | The screen size (smaller for a TV that cuts off the edges), the rotation (for a game drawn on its side), the frame lock, the refresh rate (Pi Zero, 2 and 3), the resolution (Pi 5), the CRT effect and its curvature, smooth scaling |
 | Keyboard       | Where the Spectrum's keys are |
 | Sound          | Volume, and HDMI or the headphone jack |
-| Network        | Ethernet or Wi-Fi, and the web UI (see below) |
+| Network        | Ethernet or Wi-Fi, the web UI, the time zone and clock (see below) |
+| Profiles       | Complete setups to switch between (see Profiles) |
 | Full Speed     | As fast as the Pi can, instead of the Spectrum's own speed (also F11) |
 | Reset, Hard Reset | F10 and Shift+F10 |
 | About          | Versions, the machine, ROM status, display, load and network |
@@ -60,6 +63,35 @@ starting with it.
 
 Settings changed in the menu are kept in `bmspectrum.cfg` and used at the next
 boot.
+
+## Profiles
+
+A profile is a complete setup with its own settings: a 48K with a Kempston
+joystick for games, say, and a +3 with a hard disk. *Main* is the one that is
+always there, and all there is until you make another.
+
+- *Profiles, New from Current Settings* asks for a name, copies the settings
+  as they are, and reboots into the new profile. What you change from then on
+  is only changed there.
+- *Profiles, Select Profile* shows what a profile sets up and reboots into
+  it. It is also used at every power-on until you choose another.
+- *Rename Profile* renames the one running (not Main). *Delete Profile*
+  deletes one that isn't running, and its settings; disks and tapes stay.
+
+The web UI's Profiles page does the same, except for making new ones.
+
+Some settings belong to the Pi rather than the Spectrum and are the same in
+every profile: the network, web UI and PIN, time zone, logging,
+`task_time_us`, the display driver, resolution, refresh rate (Pi Zero, 2 and
+3), screen size, CRT on the GPU, sound output and buffer, GPIO joysticks and
+the start-up screen. The ROMs are shared too. Tapes, disks and cartridges put
+in by hand aren't part of a profile, as they aren't kept at a reboot.
+
+On the card, Main's settings and the shared ones are in `bmspectrum.cfg`. Each
+other profile is a folder in `profiles`, with its name in `profile.txt` and
+its settings in its own `bmspectrum.cfg`; `profiles/active.txt` says which one
+runs (`profile=` and the folder's name). If that one can't be read, or
+`active.txt` is deleted, Main starts.
 
 ## Files
 
@@ -73,11 +105,12 @@ boot.
 | +D disks: `.mgt` `.img` | A +D interface is fitted. Type `RUN` to start a disk that has its G+DOS system on it; the others need a system disk first |
 | Other disks: `.opd` `.opu`, `.d40` `.d80`, `.trd` `.scl` | An Opus Discovery, a Didaktik 80 or a Beta 128 is fitted, with a ROM of your own (see Peripherals) |
 | Microdrive cartridges: `.mdr` | Interface 1 is fitted, with a ROM of your own, and the cartridge put in microdrive 1 |
+| Cartridges: `.rom` (Interface 2), `.dck` (Timex) | The Spectrum restarts with it plugged in. A `.dck` changes the machine to a Timex TC2068 if it isn't one that takes them. *Eject Cartridge* in the menu takes it out |
 | Archives: `.zip` `.gz` | The first file in it that can be opened is |
 
 BMSpectrum's tests open all of those, the row of other disks and microdrives
 with ROMs that don't come with it. The browser also lists more that Fuse can open (`.rzx`
-recordings, `.dck` Timex cartridges, `.wav` tapes and others), which haven't
+recordings, `.wav` tapes and others), which haven't
 been tried in BMSpectrum. A TR-DOS disk (`.trd`, `.scl`) opens in a Beta 128 on
 a 48K or 128K, or in a Pentagon or Scorpion, which have one built in.
 
@@ -372,7 +405,8 @@ The web UI has:
   itself off, and its power key starts it again), and **Disable Web UI**
   until the next reboot. **Media** shows the disk drives the Spectrum has now,
   its microdrives (with an Interface 1), tape and hard disk, and what is in
-  them; **Eject** saves any changes first, as in the menu.
+  them, and a cartridge while one is in; **Eject** saves any changes first, as in
+  the menu. Ejecting a cartridge resets the Spectrum.
 - **Files**: browse the SD card and USB sticks (a button for each drive
   while a stick is plugged in; reload the page after plugging one in);
   upload (or drag and drop) files into a folder, download, rename, delete, and create folders. Clicking a disk
@@ -383,6 +417,8 @@ The web UI has:
   or interface has to be fitted already (*Peripherals* in the menu). `cmdline.txt`, `config.txt`, `bmspectrum.cfg` and
   `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
+- **Profiles**: what each profile sets up, to switch to, rename or delete
+  one, or edit its files (see Profiles). New ones are made in the menu.
 - **Screen Captures**: look at, download and delete them.
 
 Uploads can't overwrite `cmdline.txt`, `config.txt` or `wpa_supplicant.conf`
@@ -403,12 +439,17 @@ choose it on the Network page. If the network's clock can't be reached at
 first, BMSpectrum tries again every 15 seconds for two minutes, then every 5
 minutes.
 
+The Network page shows the clock (local time, 24-hour), or *Not set* with
+how long until the next try. *Sync Time Now* looks the time up again at
+once.
+
 ## Options
 
 `cmdline.txt` is a single line of `name=value` options separated by spaces.
 The menu saves the options it changes to `bmspectrum.cfg`, one `name=value` per
 line, and those win over `cmdline.txt`. Either file can be edited from the
-web UI.
+web UI. With a profile other than Main running, most are in the profile's
+own `bmspectrum.cfg` (see Profiles).
 
 | Option              | Values                       | Default  | What it does |
 |---------------------|------------------------------|----------|--------------|
