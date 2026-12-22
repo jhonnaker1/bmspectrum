@@ -58,10 +58,10 @@ function isRunnable(name) {
   return canRun(extOf(name));
 }
 
-// Disks, tapes and programs are autostarted, like the menu's Run a Program;
-// a cartridge image is plugged in (which resets the machine).
+// Tapes, snapshots and disks are opened, like the menu's Open a File; a
+// cartridge is plugged in (which resets the machine).
 const runVerb = (name) =>
-  ["ccc", "rom"].includes(extOf(name)) ? "Plug in cartridge" : "Autostart";
+  ["dck", "rom"].includes(extOf(name)) ? "Plug in cartridge" : "Autostart";
 
 function fileIcon(name, isDir) {
   if (isDir) return "▸";

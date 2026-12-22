@@ -1,0 +1,50 @@
+Fuse and libspectrum
+====================
+
+BMSpectrum's emulation is Fuse 1.10.2, the Free Unix Spectrum Emulator,
+with its library libspectrum 1.9.0
+(https://fuse-emulator.sourceforge.net/), built into the kernels with
+BMSpectrum's own user interface, sound output and timing (src/port/). The
+menus use Fuse's font. Their notice, as in their source files:
+
+    Copyright (c) 1999-2026 Philip Kendall and others
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+BMSpectrum uses them under version 3, which is LICENSE.txt in the root of
+the card; version 2 is in GPL-2.0.txt. Each source file names its own
+authors; the projects' AUTHORS files list everyone. They are used
+unmodified, but for one file of libspectrum (sp.c), which is corrected as
+BMSpectrum is built (tools/gen_fuse.sh).
+
+Fuse's sound uses Blip_Buffer (sound/blipbuffer.c), under the GNU Lesser
+General Public License version 2.1 or later. BMSpectrum uses it under
+version 3, which is in LGPL-3.0.txt:
+
+    Copyright (C) 2003-2006 Shay Green. Partially reimplemented in C by
+    Gergely Szasz for Fuse.
+
+libspectrum's buffer.c was first published under this licence:
+
+    Copyright (c) 2007 Patrik Rak (patrik@raxoft.cz)
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.

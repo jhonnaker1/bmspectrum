@@ -1,32 +1,28 @@
-Color Computer ROMs
-===================
+Spectrum ROMs
+=============
 
-BMCoco needs the ROMs of the machine it emulates. They are copyrighted by
-Tandy and Microsoft, so they are not included: copy your own ROM images
-into this folder. XRoar finds them by file name:
+These come with BMSpectrum, as they do with Fuse, the emulator inside it:
 
-  CoCo 1/2 (the default)   bas13.rom      Color BASIC 1.3
-                           extbas11.rom   Extended Color BASIC 1.1
-  Disks (RS-DOS)           disk11.rom     Disk Extended Color BASIC 1.1
-                                          (or disk10.rom)
-  CoCo 3                   coco3.rom      Super Extended Color BASIC
-  MC-10                    mc10.rom
+  Spectrum 16K, 48K        48.rom
+  Spectrum 128K            128-0.rom  128-1.rom
+  Spectrum +2              plus2-0.rom  plus2-1.rom
+  Spectrum +2A, +3         plus3-0.rom to plus3-3.rom
+  Spectrum +3e             plus3e-0.rom to plus3e-3.rom
+  Spectrum SE              se-0.rom  se-1.rom
+  Timex TC2048             tc2048.rom
+  Timex TC2068, TS2068     tc2068-0.rom  tc2068-1.rom
+  +D, DISCiPLE interfaces  plusd.rom  disciple.rom
+  SpeccyBoot               speccyboot-1.4.rom
 
-Older versions also work: bas10.rom - bas12.rom, extbas10.rom. Dragon
-ROMs (d32.rom, d64_1.rom, d64_2.rom, ddos12a.rom) work too, and the
-Prologica CP-400's: cp400bas.rom and cp400ext.rom (or cp400extbas.rom, as
-the Color Computer Archive's XRoar/CP400 folder has it).
+Most are copyright Amstrad, who allow them to be passed on but not sold.
+README.copyright in this folder says whose each is, and on what terms.
 
-For hard disks (the IDE interface): hdblba.rom (HDB-DOS) or yados.rom.
-For the Becker port (DriveWire): hdbdw3bck.rom.
+These don't, as their owners haven't said that they may be passed on. To
+use these machines, copy ROMs of your own into this folder under these
+names:
 
-BMCoco starts the first CoCo it has ROMs for: a CoCo 2 (NTSC), then a CoCo 3.
-Choose another in the menu (F12, Machine), or with machine= in cmdline.txt.
+  Pentagon 128K            128p-0.rom  128p-1.rom  trdos.rom
+  Pentagon 512K, 1024K     the same, and gluck.rom
+  Scorpion ZS 256          256s-0.rom to 256s-3.rom
 
-All the CoCo ROMs can be downloaded from the Color Computer Archive, already
-named this way:
-
-  https://colorcomputerarchive.com/repo/ROMs/XRoar/CoCo/
-
-Copy the files from both its BASIC_OS folder (Color BASIC, Extended BASIC,
-CoCo 3) and its DOS folder (Disk BASIC) into this folder.
+The menu (F12, Machine) marks the machines whose ROMs are missing.

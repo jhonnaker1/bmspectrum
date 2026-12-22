@@ -23,7 +23,7 @@
 // arrives on one, so a browser's spare connections neither hold up nor
 // lose requests.
 //
-// Modified for BMSpectrum: the CoCo machine, files and colours.
+// Modified for BMSpectrum: the Spectrum, files and colours.
 //
 // Minimal HTTP/1.1 server for the LAN web UI, from BMC64. Runs as two
 // Circle scheduler tasks: one accepts connections, the other answers the

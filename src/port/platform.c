@@ -1025,7 +1025,7 @@ static int start_fuse(const char *machine)
    the power key). */
 static void start_failed(void)
 {
-	char text[320];
+	char text[512];
 	const char *missing = bmspectrum_missing_roms();
 	if (missing != NULL)
 		snprintf(text, sizeof text,

@@ -21,7 +21,7 @@
 // Atari 800XL's name, settings file and the file types atari800 can start,
 // in place of BMC64's machines.
 //
-// Modified for BMSpectrum: the CoCo machine.
+// Modified for BMSpectrum: the Spectrum.
 //
 
 #include "webui.h"

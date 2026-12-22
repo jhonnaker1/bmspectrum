@@ -1,14 +1,16 @@
 # Raspberry Pi 4 B and Pi 400
 
-BMCoco runs on the Pi 4 B and Pi 400 as a 64-bit kernel,
+BMSpectrum runs on the Pi 4 B and Pi 400 as a 64-bit kernel,
 `kernel8-rpi4.img`. The emulator, menus, USB keyboards and gamepads,
 networking and the web UI work as on the Pi 3.
 
 Pi 4 support comes from [BMA800XL](https://github.com/aminch/bma800xl)
-1.1.0, which BMCoco is a fork of. BMA800XL's picture is 8-bit with a
-palette; XRoar's is RGB565 (it needs every colour for the NTSC artifact
-colours), so BMCoco's copy of the display code (`src/av/video.cpp`,
-`src/av/scaler.cpp`) takes RGB565 instead. The rest is BMA800XL's.
+1.1.0, by way of BMCoco, which BMSpectrum is a fork of. BMA800XL's picture is
+8-bit with a palette; this copy of the display code (`src/av/video.cpp`,
+`src/av/scaler.cpp`) takes RGB565 instead, as BMCoco's does.
+
+BMSpectrum hasn't been run on a real Pi 4 yet: what this page says of the
+hardware is from BMA800XL and BMCoco, whose drivers these are.
 
 ## How it differs from the Pi 2 and 3
 
@@ -26,35 +28,28 @@ The emulator itself (`src/port/`) is the same on every board.
 
 BMA800XL has its own driver for the Pi 4's display hardware
 (`src/kms/pi4/`). It takes over the HDMI port in use (HDMI0 if both are),
-shows the CoCo's picture through the HVS, the Pi's hardware scaler, and can
-run the display at exactly the CoCo's frame rate. It is chosen with
+shows the Spectrum's picture through the HVS, the Pi's hardware scaler, and can
+run the display at exactly the Spectrum's frame rate. It is chosen with
 `video_driver` in `cmdline.txt`:
 
 | `video_driver` | What it does |
 |---|---|
-| `kms` (default) | As `hvs`, and also sets the video mode so the display runs at the CoCo's rate: 59.92 Hz for an NTSC CoCo 1 or 2, switching when the machine does. This works for 720p and 1080p when the display lists the 60 Hz (or 50 Hz) mode, and when the machine's rate is within the 0.5 % HDMI allows. The CoCo 3 (59.70 Hz) and a PAL CoCo or Dragon (50.32 Hz) are just outside, so for them the display is set to the standard 60 or 50 Hz mode, and the frames are locked to that, as on a Pi 3 with the right `hdmi_mode` (they then run 0.5 % fast or 0.6 % slow, which nothing notices). |
+| `kms` (default) | As `hvs`, and also sets the video mode so the display runs at the machine's rate: 50.08 Hz for a 48K, 50.02 Hz for a 128K, switching when the machine does. This works for 720p and 1080p when the display lists the 50 Hz mode (60 Hz for the NTSC machines), and when the machine's rate is within the 0.5 % HDMI allows; if it is just outside, the display is set to the standard 50 or 60 Hz mode. A display that has no 50 Hz mode stays at 60 Hz, and the emulator keeps the Spectrum's own speed. |
 | `hvs` | Keeps the mode set in `config.txt`. Use it for a TV that goes blank for a while when the refresh rate changes. |
 | `firmware` | The firmware's framebuffer, with the picture scaled by the ARM. Use it if the others give trouble. |
 
 If something isn't as expected (an unknown mode, a step that doesn't
 complete), the driver falls back to the firmware's mode or framebuffer.
-The log (serial, or `bmcoco.log`) shows what happened, for example:
-
-```
-kms: HDMI0, HVS channel 1, 1280x720
-kms: EDID (HDMI0): 2 block(s), HDMI, 9 video modes
-kms: Video mode VIC 4, 1280x720 at 74154395 Hz pixel clock (59.923 Hz)
-BMCoco: display refresh rate 59.923 Hz
-```
+The log (serial, or `bmspectrum.log`) shows what happened.
 
 The driver was written by examining the Linux `vc4` driver and the BCM2711
 device tree, documenting the hardware's behaviour, and writing BMA800XL's
 own code from that.
 
-A bare metal kernel can't use the Pi 4's OpenGL ES, so BMCoco drives the
+A bare metal kernel can't use the Pi 4's OpenGL ES, so BMSpectrum drives the
 Pi 4's 3D GPU itself (`src/v3d/`, from BMA800XL 1.2.0) to draw the
 smooth and CRT pictures (`smooth`, `crt_shader`, `crt_curvature`):
-crt-pi, with the settings BMCoco uses on the Pi 3, at up to 1080 lines and
+crt-pi, with the settings BMSpectrum uses on the Pi 3, at up to 1080 lines and
 scaled up to fill larger screens. If the GPU doesn't start or can't draw a
 picture, ARM cores 1 to 3 draw it instead (`src/av/scaler.cpp`; up to 1080
 lines, 720 with curvature and smooth both on); `crt_gpu=0` always uses the
@@ -62,9 +57,9 @@ ARM. The log's `v3d:` lines and *Drawn by* line say which. `crt_gpu_test=1`
 also compares the GPU's pictures with the ARM's at start up.
 
 The CRT shader looks best at 1080p: `hdmi_mode=16` in `config.txt`
-(`hdmi_mode=31` for a PAL CoCo). At 720p a CoCo line is three pixels high,
-which curvature turns into faint rings. Sharp pixels are shown at whole
-multiples of the CoCo's size, so at 1080p they have black bars above and
+(or `hdmi_mode=31`, 50 Hz). At 720p a Spectrum line is only three pixels
+high, which curvature turns into faint rings. Sharp pixels are shown at whole
+multiples of the Spectrum's size, so at 1080p they have black bars above and
 below.
 
 ## Sound

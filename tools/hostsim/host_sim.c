@@ -46,8 +46,7 @@
  *   <frame> quit                   end the test
  *
  * BMSPECTRUM_SIM_FRAME_MS=N makes each frame's emulation take N ms of the
- * virtual time, as on a computer too slow for it (a Pi 3 with the most
- * accurate artifact colours, say).
+ * virtual time, as on a computer too slow for it (a Pi Zero, say).
  *
  * BMSPECTRUM_SIM_WAV=FILE writes the sound output to FILE (16-bit WAV).
  *
@@ -55,7 +54,7 @@
  * hard each screen is to emulate.
  *
  * BMSPECTRUM_SIM_CONNECT_FRAMES=N makes background work (connecting to a
- * DriveWire server) start N frames late, as connecting does on the Pi
+ * server) start N frames late, as connecting does on the Pi
  * when the server is slow to answer.
  *
  * With BMSPECTRUM_LIVE=PORT it runs in real time instead, with no script: the
@@ -238,7 +237,7 @@ void host_sleep_us(unsigned us)
 	tick();
 }
 
-static long yields;   /* host_yield() calls, for the Becker port's test */
+static long yields;   /* host_yield() calls */
 
 void host_yield(void)
 {
@@ -968,7 +967,7 @@ int host_wifi_scan(struct host_wifi_ap *aps, int max)
 		{"CoffeeShop", -71, 0},
 		{"StdWiFiPoint", -48, 1},
 		{"A very long network name, 32 ch", -80, 1},
-		{"CoCoNet", -60, 0},
+		{"SpecNet", -60, 0},
 	};
 	int i, n = (int) (sizeof(found) / sizeof(found[0]));
 	if (getenv("BMSPECTRUM_WIFI") == NULL)

@@ -5,8 +5,13 @@ BMSpectrum itself is under the GNU General Public License version 3
 (LICENSE.txt in the root of the card). It includes code from other
 projects; this folder has their notices and licences:
 
-  xroar.txt       The XRoar emulator (GPL version 3 or later) and its
-                  Portalib (LGPL version 3 or later).
+  fuse.txt        The Fuse emulator and its library libspectrum (GPL
+                  version 2 or later), and the Blip_Buffer sound code in
+                  Fuse (LGPL version 2.1 or later).
+  spectrum-roms.txt
+                  The Spectrum ROMs in the roms folder: whose they are,
+                  and on what terms they may be passed on. Most are not
+                  under the GPL, and they may not be sold.
   LGPL-3.0.txt    The GNU Lesser General Public License version 3.
   zlib.txt        zlib, for compressed files and archives (the zlib
                   license).

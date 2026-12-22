@@ -92,13 +92,12 @@
 <div id="bar">
   <button data-key="69">Menu (F12)</button>
   <button data-key="67">Reset (F10)</button>
-  <button data-key="68">Turbo (F11)</button>
-  <button data-key="41">BREAK (Esc)</button>
-  <button data-key="74">CLEAR (Home)</button>
+  <button data-key="68">Full Speed (F11)</button>
+  <button data-key="41">EDIT (Esc)</button>
   <button id="sound">Sound: off</button>
 </div>
 <div id="status">Connecting...</div>
-<div id="help">Type straight into the screen once it has focus. Arrow keys are the CoCo's arrows; a gamepad works as the right joystick (A fire, X Space, Y Enter, Home menu).</div>
+<div id="help">Type straight into the screen once it has focus. Shift is CAPS SHIFT, Ctrl and Alt are SYMBOL SHIFT; a gamepad is joystick 1 (A or B fires, Home opens the menu).</div>
 
 <script>
 "use strict";
@@ -168,7 +167,7 @@ document.querySelectorAll("button[data-key]").forEach((b) => {
 
 // ---- Mouse ----
 // Clicking the screen captures the mouse (Esc lets it go): it is the
-// CoCo's mouse when a joystick port has Mouse. Sent at most once a frame.
+// sent at most once a frame. (BMSpectrum's port doesn't use a mouse yet.)
 let mouseDx = 0, mouseDy = 0, mouseButtons = 0, mouseDirty = false;
 const locked = () => document.pointerLockElement === canvas;
 canvas.addEventListener("click", () => {

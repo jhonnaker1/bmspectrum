@@ -221,7 +221,7 @@ async function doReboot() {
 async function doShutdown() {
   if (!confirm(
     "Shut down BMSpectrum now?\n\n" +
-    "Disk images are saved first. Any other unsaved emulator state is lost, " +
+    "Any unsaved emulator state is lost, " +
     "and BMSpectrum stays off until its power is switched off and on again.")) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;

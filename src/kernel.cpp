@@ -61,8 +61,8 @@ static const char *const kUSBVolume[HOST_USB_STICKS] = {"USB:", "USB2:", "USB3:"
 // code that is config_0_joystickPins; its config_1 is the keyboard PCB).
 // Pins are active low with pull ups. Order: up, down, left, right, fire.
 static const unsigned kJoyGpio[2][5] = {
-    {17, 18, 27, 22, 23}, // Joystick 1 (the CoCo's right port)
-    {5, 6, 12, 13, 19},   // Joystick 2 (the CoCo's left port)
+    {17, 18, 27, 22, 23}, // Joystick 1
+    {5, 6, 12, 13, 19},   // Joystick 2
 };
 
 CKernel *CKernel::s_pThis = 0;
@@ -690,7 +690,7 @@ void CKernel::GamePadStatusHandler(unsigned nDeviceIndex,
   if (y < 0) state |= HOST_PAD_UP;
   if (y > 0) state |= HOST_PAD_DOWN;
 
-  // The same stick as a position, for the CoCo's analog joysticks. Pads
+  // The same stick as a position, for an analog joystick. Pads
   // whose D-pad is reported as axes (kPadProfiles) have no stick.
   int ax = -1;
   int ay = -1;

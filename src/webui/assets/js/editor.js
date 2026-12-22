@@ -23,7 +23,7 @@
 // Modified for BMSpectrum.
 //
 // Overlay text editor for the device's config files (cmdline.txt,
-// config.txt, xroar.conf, bmspectrum.cfg, wpa_supplicant.conf), which the device decides:
+// config.txt, bmspectrum.cfg, wpa_supplicant.conf), which the device decides:
 // the file list marks them "edit".
 //
 

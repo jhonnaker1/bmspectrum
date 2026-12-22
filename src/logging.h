@@ -22,7 +22,7 @@
 //
 // Modified for BMSpectrum.
 //
-// Where the log (Circle's logger and stdio, so XRoar's messages too)
+// Where the log (Circle's logger and stdio, so Fuse's messages too)
 // goes: the serial port (UART), the serial port and /bmspectrum.log on the
 // SD card (file), or nowhere.
 // Set with enable_logging=off|uart|file, as in BMC64, or in the menu.

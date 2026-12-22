@@ -23,7 +23,7 @@
 // log their speed. The USB sticks are volumes USB, USB2 and USB3 (paths
 // "USB:/..."), while plugged in.
 //
-// Modified for BMSpectrum: CoCo files.
+// Modified for BMSpectrum: Spectrum files.
 //
 
 #include "webui_fs.h"

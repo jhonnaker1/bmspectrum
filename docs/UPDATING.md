@@ -1,82 +1,81 @@
-# Updating XRoar and Circle
+# Updating Fuse, libspectrum, zlib and Circle
 
-## XRoar
+## Fuse and libspectrum
 
-XRoar is a git submodule in `third_party/xroar`, from
-`https://www.6809.org.uk/git/xroar.git`, pinned to a release tag. It is used
-unmodified; everything specific to BMCoco is in `src/port/`:
+Fuse and its library libspectrum are git submodules in `third_party/fuse` and
+`third_party/libspectrum`, pinned to the commits of releases 1.10.2 and
+1.9.0. They are used unmodified; everything specific to BMSpectrum is outside
+them:
 
 | File | What it holds |
 | --- | --- |
-| `src/port/xroar.mk` | The list of XRoar source files to compile |
-| `src/port/config.h` | XRoar's build options (normally made by configure) |
-| `src/port/platform.c` | The user interface, video and sound modules |
-| `src/port/joystick.c` | The joystick module ("physical" joysticks, the mouse, the keyboard's) |
-| `src/port/menu.c` | The menu, which talks to XRoar through its UI messages |
-| `src/port/becker.c` | XRoar's Becker port (`becker.h`), in place of XRoar's `becker.c` |
-| `src/port/posix_extra.c`, `fswrap.c` | Stand-ins for what newlib and FatFs lack |
+| `src/port/fuse.mk` | The lists of Fuse, libspectrum and zlib sources to compile |
+| `src/port/config/fuse/config.h`, `config/libspectrum/config.h` | Their build options (normally made by configure) |
+| `src/port/config/circle_c.h` | Included first in every C file for the Pi: works around clashes with newlib and FatFs |
+| `tools/gen_fuse.sh` | Makes the sources that Fuse's own makefiles generate, and a corrected copy of libspectrum's `sp.c` |
+| `src/port/platform.c` | The main loop, timing and sound output, opening files |
+| `src/port/bmspectrum_ui.c` | Fuse's user interface functions (`ui/ui.h`) |
+| `src/port/fusecfg.c` | Fuse's settings from BMSpectrum's |
+| `src/port/keymap.c`, `joystick.c`, `menu.c`, `osd.c` | Keyboard, joysticks and the menu |
+| `src/port/unzip.c` | Choosing the file to open in a `.zip` |
+| `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
+| `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |
 
-The rest of `src/port/` (the built-in DriveWire server, the RS-232 Pak, the
-Hi-Res Mouse, the activity light) reaches into XRoar's parts from outside,
-through their public structures (`cart.h`, `mc6821.h`, `wd279x.h`,
-`joystick.h`), and wraps their functions and delegates. When XRoar changes
-those, check them: see the list in [BUILDING.md](BUILDING.md#layout).
+The port talks to Fuse through its host interface (`fuse-host.h`,
+`fuse-host-input.h`, `fuse-host-media.h`, `fuse-host-settings.h`).
 
 To move to a new release:
 
-1. Check out the new tag in the submodule:
+1. Check out the new release in both submodules. Fuse says which libspectrum
+   it needs.
+2. Compare what they build, between the old commit and the new:
 
    ```
-   cd third_party/xroar
-   git fetch --tags
-   git checkout 1.14           # the new release tag
-   cd ../..
+   cd third_party/fuse
+   git diff OLD NEW --stat -- '*Makefile.am' configure.ac
    ```
 
-2. Compare the build files between the two tags:
-
-   ```
-   cd third_party/xroar
-   git diff 1.13.1 1.14 --stat -- src/Makefile.am portalib/Makefile.am configure.ac
-   ```
-
-   - Sources added to or removed from `xroar_SOURCES` (or the machine,
-     cartridge and part sections BMCoco enables) go in `src/port/xroar.mk`.
-     Front ends for other systems (`sdl2/`, `gtk3/`, `x11/`, `alsa/` and so
-     on) are not needed.
-   - New `AC_DEFINE`s in `configure.ac` may need a line in
-     `src/port/config.h`. Never run configure inside `third_party/xroar`:
-     the generated `config.h` would be used instead of BMCoco's (the
-     Makefile stops if it finds one).
-   - Changes to `ui.h`, `vo.h`, `ao.h`, `sound.h`, `joystick.h` or `hkbd.h`
-     may need the same in `src/port/`.
-
-3. Build and test on the PC, then for the Pi:
+   - Sources added or removed go in `src/port/fuse.mk`.
+   - New `AC_DEFINE`s and `AC_CHECK`s in `configure.ac` may need a line in
+     the `config.h` files. A missing one can fail quietly, as Fuse then takes
+     the system to lack that feature. Never run configure inside the
+     submodules: the `config.h` it makes would be used instead of
+     BMSpectrum's (the Makefile stops if it finds one).
+   - Changes to how generated files are made go in `tools/gen_fuse.sh`. See
+     whether libspectrum has corrected `sp.c`; if so, use its own again.
+   - Changes to `ui/ui.h` or the `fuse-host*.h` files may need the same in
+     `src/port/`.
+3. Change `PACKAGE_VERSION`, `VERSION` and the rest in the `config.h` files,
+   and the version in the menu's About page, `sdcard/licenses/fuse.txt` and
+   [THIRD_PARTY.md](THIRD_PARTY.md). Compare `third_party/fuse/roms` with
+   `sdcard/roms`, `README.copyright` included.
+4. Build and test on the PC, then for the Pi:
 
    ```
    tools/hostsim/run_tests.sh
    ./build_sdcard.sh
    ```
 
-4. Commit the submodule and any port changes together:
+5. Commit the submodules and the port's changes together.
 
-   ```
-   git add third_party/xroar src/port
-   git commit -m "Update XRoar to 1.14"
-   ```
+If the linker reports a function defined twice, or a kernel fails in a way the
+simulator doesn't, look for a name that Fuse shares with Circle, FatFs or
+newlib: `circle_c.h` renames Fuse's `disk_write()`, which FatFs also has.
+
+## zlib
+
+zlib is a submodule in `third_party/zlib`, pinned to 1.3.1. BMSpectrum builds
+only inflating and deflating, without the `gz*` file functions
+(`ZLIB_SRCS` in `src/port/fuse.mk`). To update it, check out the new tag, run
+the tests, and change the version in `sdcard/licenses/zlib.txt` and
+[THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## circle-stdlib (Circle and newlib)
 
-circle-stdlib is a submodule in `third_party/circle-stdlib`, pinned to the
-same revision BMC64 uses. `make_all.sh` applies the patches in `src/patches/`
-to Circle before building:
-
-- `circle_sysconfig_patch.diff` enables multi-core and the USB FIQ
-- `circle_linux_bug_patch.diff` turns off `BUG_ON`, whose checks in Circle's
-  Linux emulation (used by VCHIQ for display and sound) only allow core 0;
-  the emulator calls them from core 1, as BMC64 does
-- `circle_bolt_keyboard_patch.diff` adds Logitech Bolt keyboard support
-  (from BMC64)
+circle-stdlib is a submodule in `third_party/circle-stdlib`, pinned to v21,
+the revision BMC64 uses. `make_all.sh` applies the patches in `src/patches/` to
+Circle before building; [src/patches/README.md](../src/patches/README.md) says
+what each is for.
 
 To update, move the submodule to a new circle-stdlib release, run
 `git submodule update --init --recursive`, then `./build_sdcard.sh`. If a

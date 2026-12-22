@@ -79,7 +79,9 @@ REQUIRED_FILES=(
     "LICENSE.txt"
     "README.txt"
     "licenses/README.txt"
-    "licenses/xroar.txt"
+    "licenses/fuse.txt"
+    "licenses/zlib.txt"
+    "licenses/spectrum-roms.txt"
     "licenses/LGPL-3.0.txt"
     "licenses/Apache-2.0.txt"
     "licenses/crt-pi.txt"
@@ -115,11 +117,16 @@ REQUIRED_FILES=(
     "firmware/LICENCE.synaptics"
 
     # User folders: the READMEs keep them in zip files
-    "disks/README.txt"
-    "programs/README.txt"
-    "carts/README.txt"
     "tapes/README.txt"
+    "snapshots/README.txt"
+    "disks/README.txt"
+
+    # The Spectrum ROMs, and whose they are
     "roms/ROMS.txt"
+    "roms/README.copyright"
+    "roms/48.rom"
+    "roms/128-0.rom"
+    "roms/128-1.rom"
 )
 
 RELEASE=0

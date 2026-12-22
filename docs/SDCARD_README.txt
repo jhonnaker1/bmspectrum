@@ -1,43 +1,39 @@
-BMCoco - bare metal Tandy Color Computer emulator for the Raspberry Pi
-=====================================================================
+BMSpectrum - bare metal ZX Spectrum emulator for the Raspberry Pi
+================================================================
 
 Copy everything here to the root of a FAT32 SD card and boot a Raspberry
 Pi 5, 500, 4, 400, 3, Zero 2 W, 2, Zero or Zero W from it, with a USB
 keyboard or gamepad connected.
 
-First copy your Color Computer ROMs into the roms folder: bas13.rom and
-extbas11.rom for a CoCo 2, disk11.rom for disks, coco3.rom for a CoCo 3
-(see roms/ROMS.txt). They are copyrighted, so they are not included.
-
-It starts in Color BASIC. Press F12 for the menu: run a program, disks,
-hard disks, DriveWire, cassette, cartridge, machine, memory, joysticks,
-video, keyboard, sound, network.
+It starts as a 48K Spectrum. Press F12 for the menu: open a file, tape,
+machine, joysticks, video, keyboard, sound, network.
 
   F12           Menu                F10 / Shift+F10  Reset / hard reset
-  F11           Turbo               Esc              BREAK
-  Home          CLEAR               Alt, Caps Lock   CoCo 3 ALT, CTRL
+  F11           Full speed          Shift+Space      BREAK
+  Shift         CAPS SHIFT          Ctrl, Alt        SYMBOL SHIFT
+  Esc           EDIT                Tab              EXTENDED MODE
 
-Gamepads are the CoCo's joysticks: stick or D-pad to move, A to fire,
-X Space, Y Enter, Home (or Select+Start) for the menu.
+A gamepad is a Kempston joystick: stick or D-pad to move, A or B to fire,
+Home (or Select+Start) for the menu. Joysticks in the menu changes that.
 
-Put your files in the disks, tapes, carts and programs folders (or
-anywhere).
+Put your files in the tapes, snapshots and disks folders (or anywhere).
+They can be in .zip archives.
 
-Video is 720p at 60 Hz for an NTSC CoCo. For a PAL CoCo, choose it under
-Machine in the menu; on a Pi Zero, 2 or 3 also set hdmi_mode=19 in
-config.txt (a Pi 4 or 5 switches to 50 Hz itself).
+BMSpectrum can't save yet: disks are read only, and what a program saves
+to tape isn't kept.
+
+Video is 720p at 60 Hz, which every display takes. A Spectrum runs at 50
+Hz: on a Pi Zero, 2 or 3 scrolling is smoother with hdmi_mode=19 in
+config.txt, if your display takes 50 Hz (a Pi 4 or 5 switches itself).
 
 Networking: choose Ethernet or Wi-Fi under Network in the menu (or add
 network=ethernet or network=wifi to cmdline.txt), then open the address
 shown on screen in a browser to manage the files on this card.
 
-Calling BBSes: turn on RS-232 Pak (Modem) under Cartridge in the menu; a
-terminal program's ATDT bbs.example.com:23 then calls a telnet BBS.
-NitrOS-9 reaches the internet through the built-in DriveWire server.
+Licences: BMSpectrum is under the GPL version 3 (LICENSE.txt). The
+licenses folder has the notices for other projects' code it includes, and
+the firmware's licences are with it. The Spectrum ROMs in the roms folder
+are not under the GPL, and may not be sold: see roms/README.copyright.
 
-Licences: BMCoco is under the GPL version 3 (LICENSE.txt); the licenses
-folder has the notices for other projects' code it includes, and the
-firmware folder the Raspberry Pi and Wi-Fi firmware's licences.
-
-Options are in cmdline.txt; see docs/USER_GUIDE.md in BMCoco's source for
-all of them.
+Options are in cmdline.txt; see docs/USER_GUIDE.md in BMSpectrum's source
+for all of them.

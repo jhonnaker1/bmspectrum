@@ -50,13 +50,13 @@ export async function loadMachine() {
   }
 }
 
-// Machine name, e.g. "Tandy CoCo 3 (NTSC)".
+// Machine name, e.g. "Spectrum 48K".
 export const machineName = () => current.name;
 
 // Name for display.
 export const machineDisplayName = () => current.name || "machine";
 
-// The emulator's settings file, "/xroar.conf".
+// The emulator's settings file, "/bmspectrum.cfg".
 export const mainSettingsFile = () => current.settings;
 
 // Whether Autostart accepts files with this extension.

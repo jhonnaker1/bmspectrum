@@ -19,7 +19,7 @@
  *
  * host.h - services the Circle kernel provides to the emulator.
  *
- * The emulator (XRoar and the port in src/port/) is C and runs on core 1.
+ * The emulator (Fuse and the port in src/port/) is C and runs on core 1.
  * Everything it needs from the hardware goes through these functions, which
  * are implemented in src/kernel.cpp.
  */
