@@ -497,8 +497,69 @@ if grep -q '^machine=128$' "$OUT/menumachine/bmspectrum.cfg" 2>/dev/null; then
 else
     fail menumachine "bmspectrum.cfg: $(cat "$OUT/menumachine/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
 fi
+# The menu names the machine that runs: a 48K, when the one set has no ROMs
+# or a snapshot brought it. Choosing it then sets it.
+run menufallback "machine=pentagon" "100 key 40 1\n103 key 40 0\n$(keys 300 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_ENTER)500 quit\n"
+if grep -q '^machine=48$' "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null; then
+    pass "menufallback: Machine starts on the 48K running in place of a Pentagon"
+else
+    fail menufallback "bmspectrum.cfg: $(cat "$OUT/menufallback/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
+fi
 run menuwait "machine=48" "$(keys 200 10 $K_F12)800 audio\n801 quit\n"
 check_audio menuwait
+
+echo "The refresh rate (Pi Zero, 2 and 3)"
+CONFIG=$HERE/../../sdcard/config.txt
+# rate NAME DISPLAY SCRIPT: with the card's config.txt; DISPLAY says whether
+# the display takes 50 Hz. Refresh Rate is the fourth item under Video.
+rate() {
+    mkdir -p "$OUT/$1"
+    [ -f "$OUT/$1/config.txt" ] || cp "$CONFIG" "$OUT/$1/config.txt"
+    ENV="BMSPECTRUM_50HZ=$2" run "$1" "machine=48" "$3"
+}
+mode() { grep '^hdmi_mode=' "$OUT/$1/config.txt"; }
+TORATE="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
+rate rate50 yes "$(keys 200 15 $TORATE $K_UP $K_ENTER $K_UP $K_ENTER)900 quit\n"
+if [ "$(mode rate50)" = hdmi_mode=19 ] && [ "$(diff "$CONFIG" "$OUT/rate50/config.txt" | grep -c '^>')" = 1 ] \
+    && cmp -s "$CONFIG" "$OUT/rate50/config.txt.bak" && grep -q "reboot requested" "$OUT/rate50/log.txt"; then
+    pass "rate50: 50 Hz changes only hdmi_mode in config.txt, and restarts"
+else
+    fail rate50 "config.txt has $(mode rate50) (see out/rate50/log.txt)"
+fi
+# The next start asks. No answer: back to 60 Hz. Enter: 50 Hz stays.
+for answer in none enter; do
+    name=rate$answer
+    mkdir -p "$OUT/$name" && cp "$OUT/rate50/config.txt" "$OUT/rate50/bmspectrum.cfg" "$OUT/$name/"
+    press=; [ $answer = enter ] && press="$(keys 300 15 $K_ENTER)"
+    rate $name yes "${press}2000 quit\n"
+done
+if [ "$(mode ratenone)" = hdmi_mode=4 ] && grep -q "reboot requested" "$OUT/ratenone/log.txt" \
+    && ! grep -q '^hdmi_trial=4' "$OUT/ratenone/bmspectrum.cfg"; then
+    pass "ratenone: with no answer it goes back to 60 Hz and restarts"
+else
+    fail ratenone "config.txt has $(mode ratenone) (see out/ratenone/log.txt)"
+fi
+if [ "$(mode rateenter)" = hdmi_mode=19 ] && ! grep -q "reboot requested" "$OUT/rateenter/log.txt" \
+    && ! grep -q '^hdmi_trial=4' "$OUT/rateenter/bmspectrum.cfg"; then
+    pass "rateenter: Enter keeps 50 Hz"
+else
+    fail rateenter "config.txt has $(mode rateenter) (see out/rateenter/log.txt)"
+fi
+# A display that doesn't list 50 Hz: asked first, starting on No.
+rate rateno no "$(keys 200 15 $TORATE $K_UP $K_ENTER $K_ENTER)900 quit\n"
+if [ "$(mode rateno)" = hdmi_mode=4 ]; then
+    pass "rateno: a display that doesn't list 50 Hz: nothing changes without a Yes"
+else
+    fail rateno "config.txt has $(mode rateno)"
+fi
+# A mode of the user's own isn't touched.
+mkdir -p "$OUT/rateown" && sed 's/^hdmi_mode=4/hdmi_mode=34/' "$CONFIG" > "$OUT/rateown/config.txt"
+rate rateown yes "$(keys 200 15 $TORATE $K_UP $K_ENTER $K_UP $K_ENTER)900 quit\n"
+if [ "$(mode rateown)" = hdmi_mode=34 ]; then
+    pass "rateown: an hdmi_mode of your own stays"
+else
+    fail rateown "config.txt has $(mode rateown)"
+fi
 
 echo "Rotation"
 run rotate "machine=48 rotate=90" "100 quit\n"

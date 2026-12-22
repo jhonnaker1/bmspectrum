@@ -195,6 +195,15 @@ int host_display_match_rate(double fps);
 /* TRUE if the "resolution" setting applies (the Pi 5 with
    video_driver=kms). */
 int host_display_resolution_choice(void);
+/* Whether the display takes 50 Hz, where config.txt sets the video mode
+   (the Pi Zero, 2 and 3). */
+enum {
+	HOST_50HZ_NOT_HERE,   /* another board */
+	HOST_50HZ_UNKNOWN,    /* the display doesn't say */
+	HOST_50HZ_NO,         /* it doesn't list it */
+	HOST_50HZ_YES
+};
+int host_display_50hz(void);
 /* Writes a line of text to the log. */
 void host_log(const char *message);
 

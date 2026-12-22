@@ -70,7 +70,8 @@ and [docs/PI5.md](docs/PI5.md).
    **F12** for the menu, then *Open a File* to start something.
 
 The display is set to 720p at 60 Hz, which every display takes. On a Pi
-Zero, 2 or 3, scrolling is smoother at 50 Hz: see the
+Zero, 2 or 3, scrolling is smoother at 50 Hz: choose it in the menu, under
+*Video*, *Refresh Rate*. See the
 [User Guide](docs/USER_GUIDE.md#display-and-timing).
 
 ## Keys

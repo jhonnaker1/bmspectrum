@@ -37,8 +37,8 @@ framebuffer_ignore_alpha=1
 
 # Video: 1280x720 at 60 Hz, which every HDMI display takes. A Spectrum runs
 # at 50 Hz: on a Pi Zero, 2 or 3, if your display takes 50 Hz too (most TVs
-# outside America do), use hdmi_mode=19 instead for perfectly smooth
-# scrolling. The emulator's frames are locked to the display when its
+# outside America do), Video, Refresh Rate in the menu (F12) changes the
+# hdmi_mode= line below to 19 for perfectly smooth scrolling. The emulator's frames are locked to the display when its
 # refresh rate matches the Spectrum's; otherwise the emulator keeps the
 # Spectrum's own speed.
 # On the Pi 4, Pi 400 and Pi 5 BMSpectrum sets the display's rate itself, if

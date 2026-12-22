@@ -994,6 +994,15 @@ int host_display_match_rate(double fps)
 	return 0;
 }
 
+/* BMSPECTRUM_50HZ: as on a Pi Zero, 2 or 3 whose display takes 50 Hz (yes),
+   doesn't (no) or doesn't say (unknown). */
+int host_display_50hz(void)
+{
+	const char *answer = getenv("BMSPECTRUM_50HZ");
+	return answer == NULL ? HOST_50HZ_NOT_HERE : strcmp(answer, "yes") == 0 ? HOST_50HZ_YES
+	       : strcmp(answer, "no") == 0 ? HOST_50HZ_NO : HOST_50HZ_UNKNOWN;
+}
+
 int host_display_resolution_choice(void)
 {
 	return 0;

@@ -39,6 +39,7 @@
 
 #include "../host.h"
 #include "bmspectrum.h"
+#include "bmspectrum_ui.h"
 #include "fusecfg.h"
 #include "osd.h"
 
@@ -375,9 +376,11 @@ int bmspectrum_machine_roms(const char *id, char *missing, size_t size)
 	return FALSE;
 }
 
+/* The machine running, which isn't always the one set: one without its ROMs
+   starts as a 48K, and a snapshot brings its own. */
 static int current_machine(void)
 {
-	const char *id = host_option("machine", "48");
+	const char *id = bmspectrum_ui_machine_id();
 	int i;
 	for (i = 0; i < NUM_MACHINES; i++)
 		if (strcmp(id, machines[i].id) == 0)
@@ -404,8 +407,13 @@ static int machine_menu(void)
 	}
 	choices[NUM_MACHINES] = NULL;
 	chosen = osd_choose("Machine", choices, current_machine());
-	if (chosen < 0 || chosen == current_machine())
+	if (chosen < 0)
 		return FALSE;
+	if (chosen == current_machine()) {
+		if (strcmp(host_option("machine", "48"), machines[chosen].id) != 0)
+			save_setting("machine", machines[chosen].id);
+		return FALSE;
+	}
 	if (!machine_roms(chosen, missing, sizeof missing)) {
 		char text[320];
 		snprintf(text, sizeof text, "ROMs not found: %s\n\n"
@@ -538,9 +546,32 @@ static void choose_screen_size(void)
 	bmspectrum_video_settings_changed();
 }
 
+/* 50 or 60 Hz, on a Pi Zero, 2 or 3 (see hdmimode.c). */
+static void choose_hdmi_rate(void)
+{
+	static const char *const rates[] = {"50 Hz: smooth scrolling", "60 Hz: for any display", NULL};
+	int now = bmspectrum_hdmi_rate(), i;
+	if (now == 0) {
+		osd_message("config.txt has an hdmi_mode of its own. Change it there.", TRUE);
+		return;
+	}
+	i = osd_choose("Refresh Rate", rates, now == 50 ? 0 : 1);
+	if (i < 0 || (i == 0) == (now == 50))
+		return;
+	if (i == 0 && host_display_50hz() == HOST_50HZ_NO
+	    && !osd_confirm("Refresh Rate", "The display doesn't list 50 Hz. Try?"))
+		return;
+	if (!osd_confirm("Refresh Rate", "This restarts BMSpectrum. Go on?"))
+		return;
+	if (bmspectrum_set_hdmi_rate(i == 0 ? 50 : 60))
+		power(0);
+	else
+		osd_message("config.txt could not be changed.", TRUE);
+}
+
 static void video_menu(void)
 {
-	enum { V_SIZE, V_ROTATE, V_VSYNC, V_RESOLUTION, V_SHADER,
+	enum { V_SIZE, V_ROTATE, V_VSYNC, V_RATE, V_RESOLUTION, V_SHADER,
 	       V_CURVATURE, V_SMOOTH };
 	static const char *const rotations[] = {
 		"Normal", "90: a quarter turn right", "180: upside down",
@@ -553,9 +584,11 @@ static void video_menu(void)
 	int sel = 0;
 	for (;;) {
 		const char *res = host_option("resolution", "auto");
-		int res_index = 0, n_items, k;
+		int res_index = 0, n_items, k, n, rate = 0;
 		char size_text[8];
 		snprintf(size_text, sizeof size_text, "%d%%", screen_size());
+		if (host_display_50hz() != HOST_50HZ_NOT_HERE)
+			rate = bmspectrum_hdmi_rate();
 		for (k = 0; resolutions[k] != NULL; k++)
 			if (strcmp(res, resolutions[k]) == 0)
 				res_index = k;
@@ -563,6 +596,8 @@ static void video_menu(void)
 			{"Screen Size", size_text, OSD_ITEM_SUBMENU, V_SIZE},
 			{"Rotation", rotation_values[bmspectrum_rotation() / 90], OSD_ITEM_SUBMENU, V_ROTATE},
 			{"Frame Lock", vsync_mode(), OSD_ITEM_SUBMENU, V_VSYNC},
+			{"Refresh Rate (reboot)", rate == 50 ? "50 Hz" : rate == 60 ? "60 Hz" : "config.txt",
+			 OSD_ITEM_SUBMENU, V_RATE},
 			{"Resolution", resolution_names[res_index], OSD_ITEM_SUBMENU, V_RESOLUTION},
 			{"CRT Effect (reboot)", NULL, check(setting_on("crt_shader", FALSE)), V_SHADER},
 			{"CRT Curvature (reboot)", NULL, check(setting_on("crt_curvature", FALSE)), V_CURVATURE},
@@ -573,12 +608,13 @@ static void video_menu(void)
 		};
 		int chosen, i;
 		n_items = sizeof(items) / sizeof(items[0]);
-		if (!host_display_resolution_choice()) {
-			/* Resolution is only for the Pi 5 (with video_driver=kms). */
-			for (k = 3; k < n_items - 1; k++)
-				items[k] = items[k + 1];
-			n_items--;
-		}
+		/* Refresh Rate is for the Pi Zero, 2 and 3, Resolution for the Pi 5
+		   (with video_driver=kms). */
+		for (k = n = 0; k < n_items; k++)
+			if (!(items[k].id == V_RATE && host_display_50hz() == HOST_50HZ_NOT_HERE)
+			    && !(items[k].id == V_RESOLUTION && !host_display_resolution_choice()))
+				items[n++] = items[k];
+		n_items = n;
 		chosen = osd_menu("Video", items, n_items, &sel);
 		switch (chosen) {
 		case V_SIZE:
@@ -596,6 +632,11 @@ static void video_menu(void)
 					            "takes a reboot.", TRUE);
 				}
 			}
+			break;
+		case V_RATE:
+			choose_hdmi_rate();
+			if (osd_closing() || bmspectrum_pending_requests())
+				return;
 			break;
 		case V_RESOLUTION:
 			i = osd_choose("Resolution", resolution_names, res_index);

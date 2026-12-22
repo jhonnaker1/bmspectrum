@@ -49,7 +49,7 @@ starting with it.
 | Tape           | Insert a tape without loading it, play or stop it, rewind, eject; Fast Loading |
 | Machine        | Which Spectrum to emulate (see Machines) |
 | Joysticks      | The interface each of the two joysticks is plugged into, and which gamepad it is (see Joysticks) |
-| Video          | The screen size (smaller for a TV that cuts off the edges), the rotation (for a game drawn on its side), the frame lock, the resolution (Pi 5), the CRT effect and its curvature, smooth scaling |
+| Video          | The screen size (smaller for a TV that cuts off the edges), the rotation (for a game drawn on its side), the frame lock, the refresh rate (Pi Zero, 2 and 3), the resolution (Pi 5), the CRT effect and its curvature, smooth scaling |
 | Keyboard       | Where the Spectrum's keys are |
 | Sound          | Volume, and HDMI or the headphone jack |
 | Network        | Ethernet or Wi-Fi, and the web UI (see below) |
@@ -247,9 +247,12 @@ as they come, so movement is a little uneven. *About* shows which is in use.
   itself, if the display has a 50 Hz mode (see [PI4.md](PI4.md)).
 - **On a Pi Zero, 2 or 3** (or a Pi 4 with `video_driver=hvs` or `firmware`),
   `config.txt` sets the rate. It comes as 720p at 60 Hz, which every display
-  takes. If yours takes 50 Hz, set `hdmi_mode=19` there instead. Many TVs and
-  monitors sold in America don't, and show no picture: put it back to
-  `hdmi_mode=4` with the card in a computer.
+  takes. On a Pi Zero, 2 or 3, choose 50 Hz in *Video*, *Refresh Rate*:
+  BMSpectrum changes `hdmi_mode` in `config.txt` (keeping the file as it was as
+  `config.txt.bak`) and restarts, then asks whether to keep it. Some TVs and
+  monitors, many of them sold in America, show no picture at 50 Hz: wait, and
+  after 20 seconds with no answer it goes back to 60 Hz. On a Pi 4 with those
+  drivers, set `hdmi_mode=19` in `config.txt` by hand.
 
 `vsync=on` or `vsync=off` in `cmdline.txt` (or *Frame Lock* in the menu)
 forces one or the other. With `vsync=on` and a 60 Hz display a Spectrum runs a

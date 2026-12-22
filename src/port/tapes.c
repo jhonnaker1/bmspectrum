@@ -33,7 +33,7 @@
 
 #define SAVE_DELAY 2.0          /* seconds without a new block */
 #define PATH_SIZE 600
-#define MAX_TAPE (32 << 20)     /* a bigger file isn't copied to add to it */
+#define MAX_TAPE (32 << 20)     /* a bigger file isn't read */
 #define MAX_BLOCK 65535         /* its length has 16 bits in both types */
 
 /* The tape in use: the file saved to, or "" for a new one when needed. */
@@ -55,7 +55,7 @@ static void say(const char *what, const char *path)
 
 /* ---- The new file ------------------------------------------------------------ */
 
-static unsigned char *read_file(const char *path, size_t *length)
+unsigned char *bmspectrum_read_file(const char *path, size_t *length)
 {
 	FILE *f = fopen(path, "rb");
 	unsigned char *data = NULL;
@@ -92,7 +92,7 @@ static int count_blocks(const unsigned char *data, size_t length, libspectrum_id
 	return n;
 }
 
-static int write_checked(const char *path, const unsigned char *data, size_t length)
+int bmspectrum_write_file(const char *path, const unsigned char *data, size_t length)
 {
 	unsigned char *copy;
 	size_t copy_length = 0;
@@ -103,7 +103,7 @@ static int write_checked(const char *path, const unsigned char *data, size_t len
 	ok = fwrite(data, 1, length, f) == length;
 	ok = fclose(f) == 0 && ok;
 	if (ok) {
-		copy = read_file(path, &copy_length);
+		copy = bmspectrum_read_file(path, &copy_length);
 		ok = copy != NULL && copy_length == length && memcmp(copy, data, length) == 0;
 		free(copy);
 	}
@@ -124,7 +124,7 @@ static int add_to_tape(const char *path)
 	int before, ok = FALSE;
 
 	if (dot == NULL || (strcasecmp(dot, ".tap") != 0 && strcasecmp(dot, ".tzx") != 0)
-	    || access(path, W_OK) != 0 || (old = read_file(path, &old_length)) == NULL)
+	    || access(path, W_OK) != 0 || (old = bmspectrum_read_file(path, &old_length)) == NULL)
 		return FALSE;
 	/* By its contents: some files are misnamed. */
 	if (old_length >= 10 && memcmp(old, tzx_signature, 8) == 0)
@@ -154,7 +154,7 @@ static int add_to_tape(const char *path)
 		snprintf(temp, sizeof temp, "%s.saving%s", path, dot);
 		before = count_blocks(old, old_length, type);
 		ok = before >= 0 && count_blocks(data, length, type) == before + pending_blocks
-		     && write_checked(temp, data, length)
+		     && bmspectrum_write_file(temp, data, length)
 		     && bmspectrum_replace_file(temp, path, !tape_is_new);
 		free(data);
 	}
@@ -175,7 +175,7 @@ static int make_tape(void)
 		if (stat(path, &st) != 0)
 			break;
 	}
-	if (n == 10000 || !write_checked(path, pending, pending_length))
+	if (n == 10000 || !bmspectrum_write_file(path, pending, pending_length))
 		return FALSE;
 	snprintf(tape_path, sizeof tape_path, "%s", path);
 	tape_is_new = TRUE;

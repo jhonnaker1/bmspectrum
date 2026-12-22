@@ -24,6 +24,7 @@
 #include "kernel.h"
 #include "logging.h"
 #include "network.h"
+#include "kms/common/modes.h"
 #include "pi45/board.h"
 
 #include <assert.h>
@@ -1135,6 +1136,34 @@ int host_display_match_rate(double fps) {
 
 int host_display_resolution_choice(void) {
   return CKernel::Get()->DisplayResolutionChoice() ? 1 : 0;
+}
+
+int host_display_50hz(void) {
+#if RASPPI <= 3
+  // What the display lists (its EDID), read by the firmware.
+  static uint8_t data[4 * 128];
+  unsigned blocks = 0;
+  for (unsigned b = 0; b < 4 && (b == 0 || b <= data[126]); b++) {
+    CBcmPropertyTags tags;
+    TPropertyTagEDIDBlock tag;
+    tag.nBlockNumber = b;
+    if (!tags.GetTag(PROPTAG_GET_EDID_BLOCK, &tag, sizeof tag, 4) ||
+        tag.nStatus != EDID_STATUS_SUCCESS) {
+      break;
+    }
+    memcpy(data + 128 * b, tag.Block, 128);
+    blocks++;
+  }
+  static kms::Edid edid;
+  kms::ParseEdid(data, blocks, &edid);
+  if (!edid.valid || edid.vic_count == 0) {
+    return HOST_50HZ_UNKNOWN;
+  }
+  // 1280x720 and 1920x1080 at 50 Hz.
+  return edid.Supports(19) || edid.Supports(31) ? HOST_50HZ_YES : HOST_50HZ_NO;
+#else
+  return HOST_50HZ_NOT_HERE;
+#endif
 }
 
 void host_network_status(char *text, unsigned size) {

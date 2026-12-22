@@ -21,6 +21,7 @@ them:
 | `src/port/disks.c` | Saving changed disks to their files. It uses Fuse's own headers (`disk.h`, `drive.h`, `fdd.h`) |
 | `src/port/tapes.c` | Keeping what the ROM's SAVE writes to tape |
 | `src/port/snapshots.c` | Save Snapshot |
+| `src/port/hdmimode.c` | *Refresh Rate* on the Pi Zero, 2 and 3 |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
 | `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |
 

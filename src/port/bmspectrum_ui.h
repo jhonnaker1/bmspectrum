@@ -22,6 +22,8 @@ int bmspectrum_ui_frame_done(void);
 /* The machine's frame rate (Hz), and its name, as Fuse gives them. */
 double bmspectrum_ui_frame_rate(void);
 const char *bmspectrum_ui_machine_name(void);
+/* Its id ("48", "plus3"), as machine= has it. */
+const char *bmspectrum_ui_machine_id(void);
 
 /* platform.c: the picture's size changed (another machine). */
 void bmspectrum_picture_changed(void);

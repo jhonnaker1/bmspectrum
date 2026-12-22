@@ -192,6 +192,11 @@ const char *bmspectrum_ui_machine_name(void)
 	return libspectrum_machine_name(machine_current->machine);
 }
 
+const char *bmspectrum_ui_machine_id(void)
+{
+	return machine_current != NULL && machine_current->id != NULL ? machine_current->id : "";
+}
+
 /* ---- Messages ------------------------------------------------------------------ */
 
 int ui_error_specific(ui_error_level severity, const char *message)

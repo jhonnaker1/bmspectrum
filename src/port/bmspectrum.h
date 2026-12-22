@@ -119,6 +119,22 @@ const char *bmspectrum_tape_file(void);
 /* Its USB stick was pulled out. */
 void bmspectrum_tape_file_gone(void);
 
+/* A whole file in memory (free it), or NULL. */
+unsigned char *bmspectrum_read_file(const char *path, size_t *length);
+/* Writes a file and reads it back; if that fails, there is no such file. */
+int bmspectrum_write_file(const char *path, const unsigned char *data, size_t length);
+
+/* ---- hdmimode.c -------------------------------------------------------------- */
+
+/* The rate config.txt sets the display to: 50 or 60, or 0 if it has a mode
+   that BMSpectrum doesn't change. */
+int bmspectrum_hdmi_rate(void);
+/* Changes it, from the next boot. FALSE if it can't. */
+int bmspectrum_set_hdmi_rate(int hz);
+/* At start up: after a change to 50 Hz, asks whether there is a picture,
+   and goes back to 60 Hz if nobody answers. */
+void bmspectrum_hdmi_trial(void);
+
 /* ---- snapshots.c ------------------------------------------------------------- */
 
 /* A file was opened: snapshots saved from now on are named after it. */

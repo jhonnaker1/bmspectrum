@@ -46,18 +46,19 @@ FUSE_LIB := $(BUILD)/libfuse.a
 OBJS = src/main.o src/kernel.o src/logging.o src/options.o \
        src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
        src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
-       src/port/unzip.o src/port/disks.o src/port/tapes.o src/port/snapshots.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
+       src/port/unzip.o src/port/disks.o src/port/tapes.o src/port/snapshots.o src/port/hdmimode.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
        src/webui/webui_machine.o src/webui/webui_assets.o \
-       src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o
+       src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
+       src/kms/common/modes.o
 
 # Display and sound. The Pi 2 and 3 use the VideoCore through VCHIQ
 # (dispmanx, from BMC64); the Pi 4 and 5 use Circle's framebuffer and HDMI
 # sound drivers (src/av/, shared by both; see docs/PI4.md and docs/PI5.md).
 ifneq ($(filter 4 5,$(RASPPI)),)
 OBJS += src/av/video.o src/av/sound.o src/av/hdmisound.o src/av/scaler.o \
-        src/kms/common/filter.o src/kms/common/modes.o \
+        src/kms/common/filter.o \
         src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o \
         src/v3d/shaders.o
 # The direct display driver: the Pi 4's (src/kms/pi4/) or the Pi 5's

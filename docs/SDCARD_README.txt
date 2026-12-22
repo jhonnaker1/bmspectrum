@@ -26,8 +26,9 @@ in, saves go to tapes/saved-1.tap. Save Snapshot in the menu (F12) keeps
 the running program in the snapshots folder.
 
 Video is 720p at 60 Hz, which every display takes. A Spectrum runs at 50
-Hz: on a Pi Zero, 2 or 3 scrolling is smoother with hdmi_mode=19 in
-config.txt, if your display takes 50 Hz (a Pi 4 or 5 switches itself).
+Hz: on a Pi Zero, 2 or 3 scrolling is smoother with Refresh Rate, under
+Video in the menu, set to 50 Hz, if your display takes it (a Pi 4 or 5
+switches itself).
 
 Networking: choose Ethernet or Wi-Fi under Network in the menu (or add
 network=ethernet or network=wifi to cmdline.txt), then open the address

@@ -1103,6 +1103,9 @@ void bmspectrum_main(void)
 		bmspectrum_osd_view(FALSE);
 	}
 
+	if (host_display_50hz() != HOST_50HZ_NOT_HERE)
+		bmspectrum_hdmi_trial();
+
 	/* A tape, snapshot or disk to start: autostart=/games/x.tzx */
 	value = host_option("autostart", NULL);
 	if (value != NULL && *value != '\0')

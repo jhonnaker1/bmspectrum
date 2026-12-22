@@ -39,7 +39,7 @@ tape, snapshot or disk. *Machine* changes to a 128K, +3 or another.
 USB keyboards and gamepads can be plugged in and out while it runs.
 
 The display is set to 720p at 60 Hz. If you get no picture, or want smoother
-scrolling on a Pi Zero, 2 or 3, see
+scrolling on a Pi Zero, 2 or 3 (*Video*, *Refresh Rate* in the menu), see
 [Display and timing](USER_GUIDE.md#display-and-timing) and
 [Troubleshooting](USER_GUIDE.md#troubleshooting) in the User Guide.
 

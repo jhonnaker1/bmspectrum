@@ -19,6 +19,8 @@
   Cursor, Fuller or Timex joysticks
 - From BMCoco, BMA800XL and BMC64: the menu (F12), frames locked to the
   display, the CRT effect, USB sticks, Ethernet and Wi-Fi with the web UI
+- *Refresh Rate* under *Video* on the Pi Zero, 2 and 3: 50 Hz for smooth
+  scrolling, going back to 60 Hz by itself if there is no picture
 - Kernels for the Raspberry Pi Zero, 2, 3, 4 and 5
 
 Earlier history is BMCoco's: see its
