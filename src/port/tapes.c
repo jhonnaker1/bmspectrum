@@ -15,9 +15,17 @@
  * As with disks (disks.c), a new file is written beside the old one and
  * checked before it takes its place, and the first old one is kept as .bak.
  *
+ * A program with a saving routine of its own doesn't call the ROM's. For
+ * those, Record in the Tape menu has Fuse time every change of the tape
+ * socket, as a recorder would hear them, until it is stopped. That becomes
+ * a tape of its own, tapes/recorded-1.tzx and so on, less the silence
+ * before and after.
+ *
  * This file is part of BMSpectrum, a bare metal ZX Spectrum emulator for the
  * Raspberry Pi. See LICENSE for licensing details.
  */
+
+#include "config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,9 +34,13 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "fuse-host.h"
+#include "tape.h"
+
 #include "../host.h"
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
+#include "fusecfg.h"
 #include "osd.h"
 
 #define SAVE_DELAY 2.0          /* seconds without a new block */
@@ -162,24 +174,152 @@ static int add_to_tape(const char *path)
 	return ok;
 }
 
-/* Puts the waiting blocks into a new tape on the SD card. */
-static int make_tape(void)
+/* The first of tapes/NAME-1.EXT, NAME-2.EXT... on the SD card not taken. */
+static int new_name(char *path, size_t size, const char *name, const char *ext)
 {
-	char folder[PATH_SIZE - 32], path[PATH_SIZE];
+	char folder[PATH_SIZE - 40];
 	struct stat st;
 	int n;
 	bmspectrum_sd_path(folder, sizeof folder, "tapes");
 	mkdir(folder, 0777);
 	for (n = 1; n < 10000; n++) {
-		snprintf(path, sizeof path, "%s/saved-%d.tap", folder, n);
+		snprintf(path, size, "%s/%s-%d.%s", folder, name, n, ext);
 		if (stat(path, &st) != 0)
-			break;
+			return TRUE;
 	}
-	if (n == 10000 || !bmspectrum_write_file(path, pending, pending_length))
+	return FALSE;
+}
+
+/* Puts the waiting blocks into a new tape on the SD card. */
+static int make_tape(void)
+{
+	char path[PATH_SIZE];
+	if (!new_name(path, sizeof path, "saved", "tap")
+	    || !bmspectrum_write_file(path, pending, pending_length))
 		return FALSE;
 	snprintf(tape_path, sizeof tape_path, "%s", path);
 	tape_is_new = TRUE;
 	return TRUE;
+}
+
+/* ---- Recording ------------------------------------------------------------------- */
+
+#define SECOND 3500000                   /* what a tape's pulses are timed in */
+#define MOST_FRAMES (45 * 60 * 50)       /* one side of a C90 */
+#define FEWEST_PULSES 500                /* fewer are the keyboard's clicks */
+
+static int recording, recorded_frames;
+static libspectrum_tape *recorded;       /* the pulses, once Fuse gives them */
+static size_t recorded_pulses;
+static int recorded_level;               /* the last */
+
+int bmspectrum_tape_recording(void)
+{
+	return recording;
+}
+
+int bmspectrum_start_recording(void)
+{
+	bmspectrum_save_tape();
+	if (recording)
+		return TRUE;
+	/* Fuse records only with the tape traps off, so that the ROM's SAVE is
+	   recorded as well. */
+	recording = TRUE;
+	recorded_frames = 0;
+	recorded_pulses = 0;
+	recorded = libspectrum_tape_alloc();
+	bmspectrum_apply_settings();
+	if (fuse_host_start_tape_recording() != FUSE_HOST_OPERATION_OK) {
+		recording = FALSE;
+		libspectrum_tape_free(recorded);
+		recorded = NULL;
+		bmspectrum_apply_settings();
+		return FALSE;
+	}
+	say("Recording a tape", "");
+	osd_notify("Recording: Stop is in the Tape menu");
+	return TRUE;
+}
+
+/* A copy of one of the blocks that Fuse puts in its own tape. */
+static void keep_pulses(libspectrum_tape_block *block)
+{
+	size_t n = libspectrum_tape_block_count(block), i;
+	libspectrum_dword *lengths = libspectrum_new(libspectrum_dword, n);
+	size_t *repeats = libspectrum_new(size_t, n);
+	libspectrum_tape_block *copy;
+	int silence = recorded_pulses == 0;
+	for (i = 0; i < n; i++) {
+		lengths[i] = libspectrum_tape_block_pulse_lengths(block, i);
+		repeats[i] = libspectrum_tape_block_pulse_repeats(block, i);
+		/* The wait before the program began to save. */
+		if (silence && lengths[i] > 0) {
+			if (lengths[i] > SECOND)
+				lengths[i] = SECOND;
+			silence = FALSE;
+		}
+		recorded_pulses += repeats[i];
+	}
+	copy = libspectrum_tape_block_alloc(LIBSPECTRUM_TAPE_BLOCK_PULSE_SEQUENCE);
+	libspectrum_tape_block_set_count(copy, n);
+	libspectrum_tape_block_set_pulse_lengths(copy, lengths);
+	libspectrum_tape_block_set_pulse_repeats(copy, repeats);
+	if (libspectrum_tape_append_block(recorded, copy) != LIBSPECTRUM_ERROR_NONE)
+		libspectrum_tape_block_free(copy);
+}
+
+static int write_recording(const char *path)
+{
+	libspectrum_byte *data = NULL;
+	size_t length = 0;
+	int ok;
+	libspectrum_tape_block *block = libspectrum_tape_block_alloc(LIBSPECTRUM_TAPE_BLOCK_PAUSE);
+	libspectrum_tape_block_set_pause_tstates(block, SECOND);
+	libspectrum_tape_block_set_level(block, recorded_level);
+	if (libspectrum_tape_append_block(recorded, block) != LIBSPECTRUM_ERROR_NONE)
+		libspectrum_tape_block_free(block);
+	ok = libspectrum_tape_write(&data, &length, recorded, LIBSPECTRUM_ID_TAPE_TZX)
+	     == LIBSPECTRUM_ERROR_NONE
+	     && count_blocks(data, length, LIBSPECTRUM_ID_TAPE_TZX) > 0
+	     && bmspectrum_write_file(path, data, length);
+	libspectrum_free(data);
+	return ok;
+}
+
+/* Fuse has stopped, and what it recorded is in RECORDED. */
+static void finish_recording(void)
+{
+	char path[PATH_SIZE], text[PATH_SIZE + 16];
+	recording = FALSE;
+	bmspectrum_apply_settings();             /* the tape traps again */
+	if (recorded_pulses < FEWEST_PULSES) {
+		say("Nothing was recorded", "");
+		osd_notify("Nothing was saved to the tape");
+	} else if (!new_name(path, sizeof path, "recorded", "tzx") || !write_recording(path)) {
+		say("Can't save the recording", "");
+		osd_notify("Can't save the recording: is the SD card full?");
+	} else {
+		say("Recorded", path);
+		snprintf(text, sizeof text, "Saved to %s", strrchr(path, '/') + 1);
+		osd_notify(text);
+	}
+	libspectrum_tape_free(recorded);
+	recorded = NULL;
+}
+
+void bmspectrum_stop_recording(void)
+{
+	if (!recording)
+		return;
+	fuse_host_stop_tape_recording();
+	finish_recording();
+}
+
+void bmspectrum_tape_frame(void)
+{
+	if (recording && ++recorded_frames >= MOST_FRAMES)
+		bmspectrum_stop_recording();
 }
 
 /* ---- Called by the rest of the port -------------------------------------------- */
@@ -211,12 +351,22 @@ void bmspectrum_tape_tick(void)
 {
 	if (pending_blocks > 0 && last_block != 0 && host_time() - last_block >= SAVE_DELAY)
 		bmspectrum_save_tape();
+	/* A reset stops the recorder too. */
+	if (recording && !tape_recording)
+		finish_recording();
 }
 
 void bmspectrum_tape_block_saved(libspectrum_tape_block *block)
 {
 	size_t length;
 	unsigned char *bigger;
+	if (recording) {
+		if (libspectrum_tape_block_type(block) == LIBSPECTRUM_TAPE_BLOCK_PULSE_SEQUENCE)
+			keep_pulses(block);
+		else if (libspectrum_tape_block_type(block) == LIBSPECTRUM_TAPE_BLOCK_PAUSE)
+			recorded_level = libspectrum_tape_block_level(block);
+		return;
+	}
 	if (libspectrum_tape_block_type(block) != LIBSPECTRUM_TAPE_BLOCK_ROM)
 		return;
 	length = libspectrum_tape_block_data_length(block);
@@ -247,6 +397,7 @@ void bmspectrum_tape_changed(void)
 
 void bmspectrum_tape_opening(void)
 {
+	bmspectrum_stop_recording();
 	bmspectrum_save_tape();       /* the same file may be opened again */
 	changed = FALSE;
 }

@@ -19,7 +19,9 @@ them:
 | `src/port/keymap.c`, `joystick.c`, `menu.c`, `osd.c` | Keyboard, joysticks and the menu |
 | `src/port/unzip.c` | Choosing the file to open in a `.zip` |
 | `src/port/disks.c` | Saving changed disks to their files. It uses Fuse's own headers (`disk.h`, `drive.h`, `fdd.h`) |
-| `src/port/tapes.c` | Keeping what the ROM's SAVE writes to tape |
+| `src/port/tapes.c` | Keeping what the ROM's SAVE writes to tape, and recording what other programs do |
+| `src/port/peripherals.c` | The *Peripherals* menu's interfaces, mouse and printer. It uses Fuse's `periph.h`, `settings.h` and `machine.h` |
+| `src/port/drives.c` | Saving microdrives and hard disks. It uses the headers in Fuse's `peripherals/ide` |
 | `src/port/snapshots.c` | Save Snapshot |
 | `src/port/hdmimode.c` | *Refresh Rate* on the Pi Zero, 2 and 3 |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |

@@ -114,6 +114,14 @@ void bmspectrum_save_tape(void);
    on goes into the file at PATH, if it can. */
 void bmspectrum_tape_opening(void);
 void bmspectrum_tape_opened(const char *path);
+/* Records what the Spectrum sends to the tape socket, for programs with a
+   saving routine of their own, until stopped; then it is a new tape in
+   tapes/ on the SD card. Start returns FALSE if it can't. */
+int bmspectrum_start_recording(void);
+void bmspectrum_stop_recording(void);
+int bmspectrum_tape_recording(void);
+/* A frame was emulated: recordings stop by themselves in the end. */
+void bmspectrum_tape_frame(void);
 /* Where it goes, or "" for a new tape on the SD card. */
 const char *bmspectrum_tape_file(void);
 /* Its USB stick was pulled out. */
@@ -185,6 +193,9 @@ void bmspectrum_menu(void);
 /* TRUE if the roms folder has every ROM machine ID (Fuse's) needs; if
    not, their names in MISSING. */
 int bmspectrum_machine_roms(const char *id, char *missing, size_t size);
+/* TRUE if the roms folder has every ROM in LIST (separated by spaces); if
+   not, those it hasn't in MISSING. */
+int bmspectrum_roms_present(const char *list, char *missing, size_t size);
 /* Ejects the media on a USB stick pulled out; called once a second. */
 void bmspectrum_check_usb_sticks(void);
 

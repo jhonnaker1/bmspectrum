@@ -85,7 +85,8 @@ int bmspectrum_apply_settings(void)
 	   standard blocks (tape traps): fastload= and traps= turn them off. */
 	s->fastload = option_on("fastload", TRUE);
 	s->accelerate_loader = option_on("fastload", TRUE);
-	s->tape_traps = option_on("traps", TRUE);
+	/* Off while the tape records (tapes.c): SAVE is recorded too. */
+	s->tape_traps = option_on("traps", TRUE) && !bmspectrum_tape_recording();
 	/* An issue 2 keyboard, for the few old games that need one. */
 	s->issue2 = option_on("issue2", FALSE);
 	result = fuse_host_apply_settings(s, 0);
@@ -100,21 +101,4 @@ int bmspectrum_apply_settings(void)
 		return FALSE;
 	}
 	return TRUE;
-}
-
-int bmspectrum_enable_plusd(void)
-{
-	settings_info *s = NULL;
-	fuse_host_operation_result result;
-	if (settings_current.plusd || settings_current.disciple)
-		return TRUE;
-	if (fuse_host_copy_settings(&s) != FUSE_HOST_OPERATION_OK || s == NULL)
-		return FALSE;
-	s->plusd = 1;
-	/* Fitting an interface resets the Spectrum. */
-	result = fuse_host_apply_settings(s, 1);
-	fuse_host_free_settings(s);
-	host_log(result == FUSE_HOST_OPERATION_OK ? "BMSpectrum: +D interface fitted"
-	         : "BMSpectrum: can't fit the +D interface");
-	return result == FUSE_HOST_OPERATION_OK;
 }

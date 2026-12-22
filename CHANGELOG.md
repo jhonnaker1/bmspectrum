@@ -14,11 +14,17 @@
   in, or on a new tape in the `tapes` folder
 - Save Snapshot in the menu keeps the running program, on any machine, as a
   `.szx` in the `snapshots` folder
+- *Record* in the *Tape* menu keeps what programs save in a way of their own,
+  as a `.tzx` in the `tapes` folder
+- *Peripherals* in the menu: disk interfaces (+D and DISCiPLE; Beta 128, Opus
+  Discovery and Didaktik 80 with ROMs of your own), Interface 1 and
+  microdrives, hard disks, Multiface, Kempston mouse, printers, and the
+  Melodik, Fuller Box, SpecDrum and uSpeech
 - Tapes load themselves, and fast
 - USB gamepads and joysticks on the GPIO header as Kempston, Sinclair,
   Cursor, Fuller or Timex joysticks
 - From BMCoco, BMA800XL and BMC64: the menu (F12), frames locked to the
-  display, the CRT effect, USB sticks, Ethernet and Wi-Fi with the web UI
+  display, the CRT effect, USB sticks (exFAT too), Ethernet and Wi-Fi with the web UI
 - *Refresh Rate* under *Video* on the Pi Zero, 2 and 3: 50 Hz for smooth
   scrolling, going back to 60 Hz by itself if there is no picture
 - Kernels for the Raspberry Pi Zero, 2, 3, 4 and 5

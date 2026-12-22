@@ -17,7 +17,7 @@ include $(ROOT)/src/port/fuse.mk
 all: $(OUT)/bmspectrum_sim
 
 CC ?= cc
-CFLAGS = -O2 -g -std=gnu11 -DBMSPECTRUM_HOST_LIBC
+CFLAGS = -O2 -g -std=gnu11
 # Third-party code: built as it is, its warnings left to its authors.
 QUIET = -w
 
@@ -33,7 +33,8 @@ FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse/,$(FUSE_COMPAT_UNIX_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
-             joystick.o menu.o osd.o posix_extra.o unzip.o disks.o tapes.o snapshots.o hdmimode.o noscaler.o)
+             joystick.o menu.o osd.o unzip.o disks.o tapes.o snapshots.o hdmimode.o \
+             peripherals.o drives.o noscaler.o)
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
 OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
@@ -61,7 +62,7 @@ $(OUT)/fuse-gen/obj/%.o: $(GEN_STAMP)
 	@$(CC) $(CFLAGS) $(QUIET) $(FUSE_INCLUDES) -I $(FUSE)/debugger -c -o $@ $(FUSE_GEN)/fuse/$*.c
 
 $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
-                 $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/osd.h $(ROOT)/src/host.h $(GEN_STAMP)
+                 $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/peripherals.h $(ROOT)/src/port/osd.h $(ROOT)/src/host.h $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(FUSE_INCLUDES) -I $(BMSPECTRUM_PORT) \
 	      -c -o $@ $<

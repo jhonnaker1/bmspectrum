@@ -38,7 +38,7 @@ using namespace kms;
 // NTSC 262 lines at 1.789790 MHz.
 static const double PalFps = 1773447.0 / 114 / 312;
 static const double NtscFps = 1789790.0 / 114 / 262;
-// XRoar's (BMSpectrum's): video lines of 912 ticks of its 14.31818 MHz clock,
+// BMCoco's, from which these tests come: video lines of 912 ticks of its 14.31818 MHz clock,
 // 262 a frame for an NTSC CoCo 1/2, 263 for a CoCo 3, 312 for a PAL CoCo.
 static const double CocoFps = 14318180.0 / 912 / 262;
 static const double Coco3Fps = 14318180.0 / 912 / 263;

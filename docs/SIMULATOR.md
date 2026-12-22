@@ -61,6 +61,9 @@ also open some of each kind of file from your own Spectrum software:
 BMSPECTRUM_SOFTWARE=~/spectrum tools/hostsim/run_tests.sh
 ```
 
+If there is an Interface 1 ROM (`if1-2.rom`) among it, microdrives are tested
+too. The tests run several at a time and take about 15 seconds.
+
 Each test runs in its own folder under `tools/hostsim/out/`, which stands
 in for the SD card, with its log (`log.txt`) and screenshots (`.ppm`).
 

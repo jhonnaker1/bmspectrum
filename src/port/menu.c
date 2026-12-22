@@ -42,6 +42,7 @@
 #include "bmspectrum_ui.h"
 #include "fusecfg.h"
 #include "osd.h"
+#include "peripherals.h"
 
 #ifndef BMSPECTRUM_VERSION
 #define BMSPECTRUM_VERSION "dev"
@@ -236,9 +237,10 @@ static int save_snapshot(void)
 
 /* ---- Tape -------------------------------------------------------------------- */
 
-static void tape_menu(void)
+/* TRUE once recording: the menu closes, for the program to save. */
+static int tape_menu(void)
 {
-	enum { T_INSERT, T_PLAY, T_REWIND, T_EJECT, T_FAST };
+	enum { T_INSERT, T_PLAY, T_REWIND, T_EJECT, T_RECORD, T_FAST };
 	int sel = 0;
 	for (;;) {
 		fuse_tape_info *info = NULL;
@@ -267,12 +269,14 @@ static void tape_menu(void)
 				{playing ? "Stop" : "Play", NULL, 0, T_PLAY},
 				{"Rewind", NULL, 0, T_REWIND},
 				{"Eject", NULL, 0, T_EJECT},
+				{bmspectrum_tape_recording() ? "Stop Recording" : "Record", NULL, 0, T_RECORD},
 				{"Fast Loading", NULL, check(setting_on("fastload", TRUE)), T_FAST},
 				{"", NULL, OSD_ITEM_LABEL, -1},
 				{"A tape opened from Open a File loads", NULL, OSD_ITEM_LABEL, -1},
 				{"itself. One inserted here waits for", NULL, OSD_ITEM_LABEL, -1},
 				{"LOAD \"\" (J, then Ctrl+P twice) and", NULL, OSD_ITEM_LABEL, -1},
-				{"Play.", NULL, OSD_ITEM_LABEL, -1},
+				{"Play. Record is for programs that SAVE", NULL, OSD_ITEM_LABEL, -1},
+				{"in a way of their own.", NULL, OSD_ITEM_LABEL, -1},
 			};
 			int chosen = osd_menu("Tape", items, sizeof items / sizeof items[0], &sel);
 			char path[512];
@@ -302,7 +306,16 @@ static void tape_menu(void)
 			case T_REWIND:
 				fuse_host_rewind_tape();
 				break;
+			case T_RECORD:
+				if (bmspectrum_tape_recording())
+					bmspectrum_stop_recording();
+				else if (bmspectrum_start_recording())
+					return TRUE;
+				else
+					osd_message("Fuse can't record now.", TRUE);
+				break;
 			case T_EJECT:
+				bmspectrum_stop_recording();
 				if (fuse_host_request_tape_eject(&id) == FUSE_HOST_OPERATION_NEEDS_DECISION)
 					fuse_host_answer_tape_eject(id, FUSE_MEDIA_DECISION_DISCARD, NULL);
 				tape_name[0] = '\0';
@@ -312,7 +325,7 @@ static void tape_menu(void)
 				bmspectrum_apply_settings();
 				break;
 			default:
-				return;
+				return FALSE;
 			}
 		}
 	}
@@ -343,13 +356,11 @@ static const struct {
 };
 #define NUM_MACHINES ((int) (sizeof machines / sizeof machines[0]))
 
-/* The ROM files machine I needs that aren't in the roms folder, in
-   MISSING; FALSE if there are any. */
-static int machine_roms(int i, char *missing, size_t size)
+int bmspectrum_roms_present(const char *roms, char *missing, size_t size)
 {
 	char list[128], *name, *save = NULL;
 	missing[0] = '\0';
-	snprintf(list, sizeof list, "%s", machines[i].roms);
+	snprintf(list, sizeof list, "%s", roms);
 	for (name = strtok_r(list, " ", &save); name != NULL; name = strtok_r(NULL, " ", &save)) {
 		char path[512], file[300];
 		FILE *f;
@@ -364,6 +375,11 @@ static int machine_roms(int i, char *missing, size_t size)
 		         missing[0] ? ", " : "", name);
 	}
 	return missing[0] == '\0';
+}
+
+static int machine_roms(int i, char *missing, size_t size)
+{
+	return bmspectrum_roms_present(machines[i].roms, missing, size);
 }
 
 int bmspectrum_machine_roms(const char *id, char *missing, size_t size)
@@ -393,6 +409,19 @@ static const char *machine_name(void)
 	return machines[current_machine()].name;
 }
 
+/* TRUE if every ROM in LIST is there; if not, says which aren't. */
+static int check_roms(const char *list)
+{
+	char missing[160], text[320];
+	if (list == NULL || bmspectrum_roms_present(list, missing, sizeof missing))
+		return TRUE;
+	snprintf(text, sizeof text, "ROMs not found: %s\n\n"
+	         "Copy them into the roms folder on the SD card (see ROMS.txt "
+	         "there).", missing);
+	osd_message(text, TRUE);
+	return FALSE;
+}
+
 /* Returns TRUE if the machine changed (the menu then closes). */
 static int machine_menu(void)
 {
@@ -414,15 +443,10 @@ static int machine_menu(void)
 			save_setting("machine", machines[chosen].id);
 		return FALSE;
 	}
-	if (!machine_roms(chosen, missing, sizeof missing)) {
-		char text[320];
-		snprintf(text, sizeof text, "ROMs not found: %s\n\n"
-		         "Copy them into the roms folder on the SD card (see ROMS.txt "
-		         "there).", missing);
-		osd_message(text, TRUE);
+	if (!check_roms(machines[chosen].roms))
 		return FALSE;
-	}
 	bmspectrum_save_disks();
+	bmspectrum_stop_recording();
 	if (fuse_host_select_machine(machines[chosen].id) != FUSE_HOST_OPERATION_OK) {
 		/* Fuse can't go on after a failed change: start again. */
 		save_setting("machine", machines[chosen].id);
@@ -431,6 +455,7 @@ static int machine_menu(void)
 		return TRUE;
 	}
 	save_setting("machine", machines[chosen].id);
+	bmspectrum_apply_peripherals();       /* some are for some machines only */
 	return TRUE;
 }
 
@@ -499,6 +524,193 @@ static void joysticks_menu(void)
 		case J_TYPE2: choose_interface(1); break;
 		case J_PAD2: choose_pad(1); break;
 		default: return;
+		}
+	}
+}
+
+/* ---- Peripherals ---------------------------------------------------------- */
+
+static const char *const periph_options[] = {"disk_interface", "hard_disk", "sound_box"};
+static const char *const periph_ids[PERIPH_GROUPS][8] = {
+	{"none", "plusd", "disciple", "beta128", "opus", "didaktik80"},
+	{"none", "simpleide", "divide", "divmmc", "zxmmc", "zxcf", "zxatasp"},
+	{"none", "melodik", "fuller", "specdrum", "uspeech"},
+};
+
+static void choose_interface_of(int group, const char *title)
+{
+	static char names[8][40];
+	const char *choices[9];
+	char missing[160];
+	int now = bmspectrum_periph_choice(group), i, n;
+	for (n = 0; bmspectrum_periph_name(group, n) != NULL; n++) {
+		const char *roms = bmspectrum_periph_roms(group, n);
+		snprintf(names[n], sizeof names[n], "%s%s", bmspectrum_periph_name(group, n),
+		         roms == NULL || bmspectrum_roms_present(roms, missing, sizeof missing)
+		         ? "" : " (no ROM)");
+		choices[n] = names[n];
+	}
+	choices[n] = NULL;
+	i = osd_choose(title, choices, now);
+	if (i < 0 || !check_roms(bmspectrum_periph_roms(group, i)))
+		return;
+	bmspectrum_save_disks();
+	if (group == PERIPH_HARD_DISK && i != now)
+		bmspectrum_eject_hard_disk();
+	bmspectrum_periph_chosen(group, -1);
+	save_setting(periph_options[group], periph_ids[group][i]);
+	bmspectrum_apply_peripherals();
+	if (!bmspectrum_periph_fitted(group))
+		osd_message("This machine can't have that one. It is fitted when you "
+		            "choose a machine that can.", TRUE);
+}
+
+static void switch_periph(int which, const char *option)
+{
+	int on = !bmspectrum_periph_on(which);
+	if (on && which == PERIPH_INTERFACE1 && !check_roms(INTERFACE1_ROM))
+		return;
+	if (on && which == PERIPH_MULTIFACE && !check_roms(bmspectrum_multiface_rom()))
+		return;
+	bmspectrum_save_disks();
+	bmspectrum_periph_chosen(-1, which);
+	save_setting(option, on ? "1" : "0");
+	bmspectrum_apply_peripherals();
+	if (on && ((which == PERIPH_INTERFACE1 && !bmspectrum_interface1_fitted())
+	           || (which == PERIPH_MULTIFACE && !bmspectrum_multiface_fitted())))
+		osd_message("This machine can't have that. It is fitted when you "
+		            "choose a machine that can.", TRUE);
+}
+
+static void microdrive_menu(int n)
+{
+	static const char *const exts[] = {"mdr", NULL};
+	static const char *const choices[] = {
+		"Insert a Cartridge", "New Cartridge", "Eject", NULL
+	};
+	char path[512];
+	switch (osd_choose(n == 0 ? "Microdrive 1" : "Microdrive 2", choices, 0)) {
+	case 0:
+		if (browse("Insert a Cartridge", exts, path, sizeof path)
+		    && !bmspectrum_insert_microdrive(n, path))
+			osd_message("Fuse could not open that cartridge.", TRUE);
+		break;
+	case 1:
+		if (bmspectrum_new_microdrive(n)) {
+			char text[64];
+			snprintf(text, sizeof text, "A new cartridge. Format it with\n"
+			         "FORMAT \"m\";%d;\"name\"", n + 1);
+			osd_message(text, TRUE);
+		} else
+			osd_message("It could not be made. Is the SD card full?", TRUE);
+		break;
+	case 2:
+		bmspectrum_eject_microdrive(n);
+		break;
+	default:
+		break;
+	}
+}
+
+static void hard_disk_menu(void)
+{
+	static const char *const exts[] = {"hdf", NULL};
+	static const char *const choices[] = {"Choose an Image", "Eject", NULL};
+	char path[512];
+	switch (osd_choose("Hard Disk Image", choices, 0)) {
+	case 0:
+		if (!browse("Hard Disk Image", exts, path, sizeof path))
+			break;
+		bmspectrum_eject_hard_disk();
+		save_setting("hard_disk_image", path);
+		if (!bmspectrum_attach_hard_disk())
+			osd_message("Fuse could not open that image.", TRUE);
+		break;
+	case 1:
+		bmspectrum_eject_hard_disk();
+		save_setting("hard_disk_image", "");
+		break;
+	default:
+		break;
+	}
+}
+
+static void choose_mouse_speed(void)
+{
+	static const char *const choices[] = {"25%", "50%", "100%", "200%", NULL};
+	static const int speeds[] = {25, 50, 100, 200};
+	int now = host_option_int("mouse_speed", 100), current = 2, i;
+	for (i = 0; i < 4; i++)
+		if (speeds[i] == now)
+			current = i;
+	i = osd_choose("Mouse Speed", choices, current);
+	if (i >= 0)
+		save_setting_int("mouse_speed", speeds[i]);
+}
+
+/* TRUE if a button was pressed: the menu closes, for the interface's own
+   menu. */
+static int peripherals_menu(void)
+{
+	enum { P_DISK, P_IF1, P_MDR1, P_MDR2, P_HARD, P_IMAGE, P_MULTIFACE, P_BUTTON, P_MOUSE,
+	       P_SWAP, P_SPEED, P_PRINTER, P_SOUND };
+	int sel = 0;
+	for (;;) {
+		const char *image = host_option("hard_disk_image", "");
+		const char *button = bmspectrum_button_name();
+		const char *mdr1 = bmspectrum_microdrive_file(0), *mdr2 = bmspectrum_microdrive_file(1);
+		int mouse = bmspectrum_periph_on(PERIPH_MOUSE);
+		char value[PERIPH_GROUPS][48], speed[12];
+		int n_items, k, n, g;
+		for (g = 0; g < PERIPH_GROUPS; g++)
+			snprintf(value[g], sizeof value[g], "%s%s",
+			         bmspectrum_periph_name(g, bmspectrum_periph_choice(g)),
+			         bmspectrum_periph_fitted(g) ? "" : " (off)");
+		snprintf(speed, sizeof speed, "%d%%", host_option_int("mouse_speed", 100));
+		struct osd_item items[] = {
+			{"Disk", value[PERIPH_DISK], OSD_ITEM_SUBMENU, P_DISK},
+			{"Interface 1", NULL, check(bmspectrum_periph_on(PERIPH_INTERFACE1)), P_IF1},
+			{"  Microdrive 1", mdr1 ? base_name(mdr1) : "empty", OSD_ITEM_SUBMENU, P_MDR1},
+			{"  Microdrive 2", mdr2 ? base_name(mdr2) : "empty", OSD_ITEM_SUBMENU, P_MDR2},
+			{"Hard Disk", value[PERIPH_HARD_DISK], OSD_ITEM_SUBMENU, P_HARD},
+			{"  Image", image[0] ? base_name(image) : "none", OSD_ITEM_SUBMENU, P_IMAGE},
+			{"Multiface", NULL, check(bmspectrum_periph_on(PERIPH_MULTIFACE)), P_MULTIFACE},
+			{button, NULL, 0, P_BUTTON},
+			{"Kempston Mouse", NULL, check(mouse), P_MOUSE},
+			{"  Swap Its Buttons", NULL, check(bmspectrum_periph_on(PERIPH_MOUSE_SWAP)), P_SWAP},
+			{"  Speed", speed, OSD_ITEM_SUBMENU, P_SPEED},
+			{"Printer", NULL, check(bmspectrum_periph_on(PERIPH_PRINTER)), P_PRINTER},
+			{"Sound", value[PERIPH_SOUND], OSD_ITEM_SUBMENU, P_SOUND},
+			{"", NULL, OSD_ITEM_LABEL, -1},
+			{"Changing these resets the Spectrum,", NULL, OSD_ITEM_LABEL, -1},
+			{"but for the mouse and printer. What is", NULL, OSD_ITEM_LABEL, -1},
+			{"printed goes to the printer folder.", NULL, OSD_ITEM_LABEL, -1},
+		};
+		n_items = sizeof items / sizeof items[0];
+		for (k = n = 0; k < n_items; k++) {
+			int id = items[k].id;
+			if (((id == P_MDR1 || id == P_MDR2) && !bmspectrum_interface1_fitted())
+			    || (id == P_IMAGE && bmspectrum_periph_choice(PERIPH_HARD_DISK) == 0)
+			    || (id == P_BUTTON && button == NULL)
+			    || ((id == P_SWAP || id == P_SPEED) && !mouse))
+				continue;
+			items[n++] = items[k];
+		}
+		switch (osd_menu("Peripherals", items, n, &sel)) {
+		case P_DISK: choose_interface_of(PERIPH_DISK, "Disk Interface"); break;
+		case P_IF1: switch_periph(PERIPH_INTERFACE1, "interface1"); break;
+		case P_MDR1: microdrive_menu(0); break;
+		case P_MDR2: microdrive_menu(1); break;
+		case P_HARD: choose_interface_of(PERIPH_HARD_DISK, "Hard Disk Interface"); break;
+		case P_IMAGE: hard_disk_menu(); break;
+		case P_MULTIFACE: switch_periph(PERIPH_MULTIFACE, "multiface"); break;
+		case P_BUTTON: bmspectrum_press_button(); return TRUE;
+		case P_MOUSE: switch_periph(PERIPH_MOUSE, "mouse"); break;
+		case P_SWAP: switch_periph(PERIPH_MOUSE_SWAP, "mouse_swap"); break;
+		case P_SPEED: choose_mouse_speed(); break;
+		case P_PRINTER: switch_periph(PERIPH_PRINTER, "printer"); break;
+		case P_SOUND: choose_interface_of(PERIPH_SOUND, "Sound Interface"); break;
+		default: return FALSE;
 		}
 	}
 }
@@ -1035,7 +1247,7 @@ static void offer_reboot(void)
 void bmspectrum_menu(void)
 {
 	enum {
-		M_OPEN, M_SNAPSHOT, M_TAPE, M_MACHINE, M_JOYSTICKS, M_VIDEO, M_KEYBOARD, M_SOUND,
+		M_OPEN, M_SNAPSHOT, M_TAPE, M_MACHINE, M_JOYSTICKS, M_PERIPHERALS, M_VIDEO, M_KEYBOARD, M_SOUND,
 		M_NETWORK, M_TURBO, M_RESET, M_HARD_RESET, M_ABOUT, M_REBOOT, M_OFF
 	};
 	static int sel = 2;
@@ -1053,6 +1265,7 @@ void bmspectrum_menu(void)
 			{"Tape", tape_name[0] ? base_name(tape_name) : NULL, OSD_ITEM_SUBMENU, M_TAPE},
 			{"Machine", machine_name(), OSD_ITEM_SUBMENU, M_MACHINE},
 			{"Joysticks", NULL, OSD_ITEM_SUBMENU, M_JOYSTICKS},
+			{"Peripherals", NULL, OSD_ITEM_SUBMENU, M_PERIPHERALS},
 			{"Video", NULL, OSD_ITEM_SUBMENU, M_VIDEO},
 			{"Keyboard", NULL, OSD_ITEM_SUBMENU, M_KEYBOARD},
 			{"Sound", NULL, OSD_ITEM_SUBMENU, M_SOUND},
@@ -1070,16 +1283,17 @@ void bmspectrum_menu(void)
 		switch (chosen) {
 		case M_OPEN: leave = open_file(); break;
 		case M_SNAPSHOT: leave = save_snapshot(); break;
-		case M_TAPE: tape_menu(); break;
+		case M_TAPE: leave = tape_menu(); break;
 		case M_MACHINE: leave = machine_menu(); break;
 		case M_JOYSTICKS: joysticks_menu(); break;
+		case M_PERIPHERALS: leave = peripherals_menu(); break;
 		case M_VIDEO: video_menu(); break;
 		case M_KEYBOARD: keys_help(); break;
 		case M_SOUND: sound_menu(); break;
 		case M_NETWORK: network_menu(); break;
 		case M_TURBO: bmspectrum_set_turbo(!bmspectrum_turbo()); break;
-		case M_RESET: fuse_host_reset(FUSE_HOST_RESET_SOFT); leave = TRUE; break;
-		case M_HARD_RESET: fuse_host_reset(FUSE_HOST_RESET_HARD); leave = TRUE; break;
+		case M_RESET: bmspectrum_reset(FALSE); leave = TRUE; break;
+		case M_HARD_RESET: bmspectrum_reset(TRUE); leave = TRUE; break;
 		case M_ABOUT: about(); break;
 		case M_REBOOT:
 			if (osd_confirm("Reboot", "Reboot BMSpectrum?"))

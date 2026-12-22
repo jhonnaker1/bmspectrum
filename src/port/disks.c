@@ -37,6 +37,7 @@
 #include "../host.h"
 #include "bmspectrum.h"
 #include "osd.h"
+#include "peripherals.h"
 
 /* disk.dirty: Fuse sets it to 1 with every byte written, and only tests
    that it isn't 0. BMSpectrum changes it to one of these. */
@@ -274,11 +275,13 @@ void bmspectrum_disks_tick(void)
 	disk_drive_foreach(notice_change);
 	if (waiting > 0 && host_time() - last_change >= SAVE_DELAY)
 		disk_drive_foreach(save_changed);
+	bmspectrum_drives_tick();
 }
 
 void bmspectrum_save_disks(void)
 {
 	disk_drive_foreach(save_changed);
+	bmspectrum_save_drives();
 }
 
 static const char *opened_path;
@@ -341,5 +344,5 @@ int bmspectrum_eject_disks_from(const char *root)
 	eject_root = root;
 	ejected = 0;
 	disk_drive_foreach(eject_from);
-	return ejected;
+	return ejected + bmspectrum_eject_drives_from(root);
 }

@@ -50,6 +50,7 @@
 #include "../host.h"
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
+#include "peripherals.h"
 #include "fusecfg.h"
 #include "osd.h"
 
@@ -359,10 +360,13 @@ static int tape_shown;
 
 void bmspectrum_status(int item, int state)
 {
-	/* Fuse's UI_STATUSBAR_ITEM_TAPE is 4 and UI_STATUSBAR_STATE_ACTIVE 1
-	   (ui/ui.h); bmspectrum_ui.c passes them on as they are. */
+	/* Fuse's UI_STATUSBAR_ITEM_TAPE is 4, _MICRODRIVE 1, and
+	   UI_STATUSBAR_STATE_ACTIVE 2 (ui/ui.h); bmspectrum_ui.c passes them
+	   on as they are. */
 	if (item == 4)
-		tape_shown = state == 1;
+		tape_shown = state == 2;
+	else if (item == 1)
+		bmspectrum_microdrive_running(state == 2);
 }
 
 static int fast_frames;   /* a tape loading fast: no pacing */
@@ -375,7 +379,9 @@ static void show_frame(void)
 		return;
 	copy_picture();
 	shown_size(&w, &h);
-	if (tape_shown)
+	if (bmspectrum_tape_recording())
+		osd_draw_disk_status(fb_pixels, fb_pitch_px, w, h, "Recording", TRUE, FALSE);
+	else if (tape_shown)
 		osd_draw_disk_status(fb_pixels, fb_pitch_px, w, h, "Tape", TRUE, FALSE);
 	osd_draw_notification(fb_pixels, fb_pitch_px, w, h);
 	now = host_time();
@@ -713,7 +719,7 @@ int bmspectrum_open_file(const char *path)
 	fuse_host_operation_result result;
 	int questions = 0;
 	const char *dot = strrchr(path, '.');
-	char unzipped[512];
+	char unzipped[512], why[240];
 	/* A .zip: what is in it, chosen by name (see unzip.c). */
 	if (dot != NULL && strcasecmp(dot, ".zip") == 0) {
 		if (!bmspectrum_unzip(path, unzipped, sizeof unzipped)) {
@@ -725,9 +731,12 @@ int bmspectrum_open_file(const char *path)
 	}
 	bmspectrum_save_disks();
 	bmspectrum_tape_opening();
-	/* A +D disk (.mgt; .img is the +D's too) needs the +D fitted. */
-	if (dot != NULL && (strcasecmp(dot, ".mgt") == 0 || strcasecmp(dot, ".img") == 0))
-		bmspectrum_enable_plusd();
+	/* A +D disk needs the +D fitted, and so on. */
+	if (!bmspectrum_fit_for_file(path, why, sizeof why)) {
+		say("BMSpectrum: can't open %s: %s", path, why);
+		osd_notify(why);
+		return FALSE;
+	}
 	memset(&request, 0, sizeof request);
 	result = fuse_host_open_file(path, &request);
 	while (result == FUSE_HOST_OPERATION_NEEDS_DECISION && questions++ < 8) {
@@ -739,6 +748,7 @@ int bmspectrum_open_file(const char *path)
 		return FALSE;
 	}
 	say("BMSpectrum: opened %s", path);
+	bmspectrum_peripherals_opened();
 	bmspectrum_disk_opened(path);
 	bmspectrum_tape_opened(path);
 	bmspectrum_snapshot_opened(path);
@@ -798,13 +808,14 @@ static void handle_requests(void)
 	if (request_coldstart) {
 		request_coldstart = FALSE;
 		say("Web UI: hard reset");
-		fuse_host_reset(FUSE_HOST_RESET_HARD);
+		bmspectrum_reset(TRUE);
 	}
 	if (request_power >= 0) {
 		int power_off = request_power;
 		request_power = -1;
 		say("%s", power_off ? "Shutting down" : "Rebooting");
 		bmspectrum_save_disks();
+		bmspectrum_stop_recording();
 		bmspectrum_save_tape();
 		sync_files();
 		host_tcp_close_all();
@@ -907,10 +918,10 @@ static void process_input(void)
 			if (pressed) {
 				if (host_key_modifiers() & 0x22) {
 					osd_notify("Hard reset");
-					fuse_host_reset(FUSE_HOST_RESET_HARD);
+					bmspectrum_reset(TRUE);
 				} else {
 					osd_notify("Reset");
-					fuse_host_reset(FUSE_HOST_RESET_SOFT);
+					bmspectrum_reset(FALSE);
 				}
 			}
 			continue;
@@ -931,6 +942,7 @@ static void process_input(void)
 		pad_last_menu[pad] = menu;
 	}
 	bmspectrum_joysticks_frame();
+	bmspectrum_mouse_frame();
 }
 
 /* ---- Main loop --------------------------------------------------------------- */
@@ -1093,6 +1105,7 @@ void bmspectrum_main(void)
 			osd_message(notice, TRUE);
 	}
 	bmspectrum_apply_settings();
+	bmspectrum_start_peripherals();
 	track_machine_rate();
 
 	if (splash_until > 0.0) {
@@ -1123,11 +1136,13 @@ void bmspectrum_main(void)
 			open_menu = FALSE;
 			fuse_host_release_all();
 			bmspectrum_joysticks_released();
+			bmspectrum_mouse_released();
 			bmspectrum_keys_released();
 			bmspectrum_menu();
 			/* Keys held when the menu closed must not stick. */
 			fuse_host_release_all();
 			bmspectrum_joysticks_released();
+			bmspectrum_mouse_released();
 			bmspectrum_keys_released();
 			track_machine_rate();
 			reset_pacing();
@@ -1135,6 +1150,7 @@ void bmspectrum_main(void)
 
 		ao_had_sound = FALSE;
 		run = fuse_run_frame();
+		bmspectrum_tape_frame();
 		fast_frames = !ao_had_sound;
 		if (fast_frames)
 			feed_silence();

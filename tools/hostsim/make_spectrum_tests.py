@@ -185,6 +185,69 @@ def write_dsk(path, odd_track=None, deleted=False):
         f.write(info.ljust(256, b'\0') + b''.join(tracks))
 
 
+def write_saver(path, rom):
+    """A 48K .z80 that saves tape_blocks() with a routine of its own when
+    Space is pressed: the ROM's (0x04c2 to 0x053e), copied to 0x9000, where
+    Fuse's tape traps don't see it."""
+    start, end = 0x04c2, 0x053f
+    routine = bytearray(rom[start:end])
+    for i in range(len(routine) - 2):
+        target = routine[i + 1] | routine[i + 2] << 8
+        if routine[i] in (0xc3, 0xc2, 0xf2) and start <= target < end:      # JP, JP NZ, JP P
+            struct.pack_into('<H', routine, i + 1, target - start + 0x9000)
+    # Its first instruction has it return through SA/LD-RET: just return.
+    assert routine[0] == 0x21 and routine[3] == 0xe5
+    routine[0:4] = bytes(4)
+    code = bytes([0xf3])                                         # DI
+    code += bytes([0x3e, 0x7f, 0xdb, 0xfe, 0x1f, 0x38, 0xf9])    # until Space is pressed
+    code += bytes([0x3e, 0x7f, 0xdb, 0xfe, 0x1f, 0x30, 0xf9])    # and let go
+    ram = screen_with_text(rom, 'SAVER')
+    at = 0xa000
+    for flag, data in tape_blocks():
+        ram[at - 0x4000:at - 0x4000 + len(data)] = data
+        code += bytes([0xdd, 0x21]) + struct.pack('<H', at)      # LD IX,data
+        code += bytes([0x11]) + struct.pack('<H', len(data))     # LD DE,length
+        code += bytes([0x3e, flag, 0xcd, 0x00, 0x90])            # LD A,flag: CALL 0x9000
+        code += bytes([0x01, 0, 0, 0x0b, 0x78, 0xb1, 0x20, 0xfb])  # a pause
+        at += 0x100
+    code += bytes([0x18, 0xfe])                                  # JR $
+    ram[0x8000 - 0x4000:0x8000 - 0x4000 + len(code)] = code
+    ram[0x9000 - 0x4000:0x9000 - 0x4000 + len(routine)] = routine
+    header = bytearray(z80_bytes(rom, '')[:30])
+    struct.pack_into('<H', header, 6, 0x8000)
+    with open(path, 'wb') as f:
+        f.write(bytes(header) + ram)
+
+
+def write_ports(path, rom):
+    """A .sna (which says nothing of joysticks) that keeps what it reads from the Kempston joystick and
+    mouse at 0x9000: the joystick, the mouse's X, its Y and its buttons."""
+    ram = screen_with_text(rom, 'PORTS')
+    code = b''
+    for i, port in enumerate((0x001f, 0xfbdf, 0xffdf, 0xfadf)):
+        code += bytes([0x01]) + struct.pack('<H', port)          # LD BC,port
+        code += bytes([0xed, 0x78, 0x32]) + struct.pack('<H', 0x9000 + i)  # IN A,(C): LD (),A
+    code += bytes([0x18, 256 - len(code) - 2])                   # JR to the start
+    code = bytes([0xf3]) + code                                  # DI
+    ram[0x8000 - 0x4000:0x8000 - 0x4000 + len(code)] = code
+    struct.pack_into('<H', ram, 0xff00 - 0x4000, 0x8000)         # PC, on the stack
+    header = bytes([0x3f]) + bytes(22) + struct.pack('<H', 0xff00) + bytes([1, 7])
+    with open(path, 'wb') as f:
+        f.write(header + ram)
+
+
+def write_hdf(path):
+    """A 1 MB hard disk image (.hdf 1.0), empty."""
+    cylinders, heads, sectors = 64, 2, 16
+    identity = bytearray(106)
+    struct.pack_into('<H', identity, 2, cylinders)
+    struct.pack_into('<H', identity, 6, heads)
+    struct.pack_into('<H', identity, 12, sectors)
+    header = b'RS-IDE\x1a\x10\x00' + struct.pack('<H', 128) + bytes(11) + identity
+    with open(path, 'wb') as f:
+        f.write(header.ljust(128, b'\0') + bytes(cylinders * heads * sectors * 512))
+
+
 def main():
     out, rom_path = sys.argv[1], sys.argv[2]
     rom = open(rom_path, 'rb').read()
@@ -195,6 +258,9 @@ def main():
     write_z80(os.path.join(out, 'test.z80'), rom)
     write_sp(os.path.join(out, 'test.sp'), rom)
     write_szx(os.path.join(out, 'test.szx'), rom)
+    write_saver(os.path.join(out, 'saver.z80'), rom)
+    write_ports(os.path.join(out, 'ports.sna'), rom)
+    write_hdf(os.path.join(out, 'disk.hdf'))
     write_zip(os.path.join(out, 'test.zip'), rom)
     write_tap_gz(os.path.join(out, 'test.tap.gz'), os.path.join(out, 'test.tap'))
     write_dsk(os.path.join(out, 'blank.dsk'))

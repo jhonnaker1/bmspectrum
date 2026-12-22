@@ -6,8 +6,6 @@ seconds.
 
 ## What it can't do yet
 
-- **Use a mouse**, a printer, or the interfaces Fuse has besides the +D and
-  the joysticks: there is no menu for them.
 - It has not been run on a real Raspberry Pi yet, only in a simulator on a
   PC and (the Pi 4's kernel) in QEMU.
 
@@ -22,13 +20,14 @@ seconds.
 | `bmspectrum.cfg` | Settings changed in the menu (written by BMSpectrum)        |
 | `roms/`          | The Spectrum's ROMs (see [ROMS.txt](ROMS.txt))              |
 | `tapes/`, `snapshots/`, `disks/` | For your Spectrum files (any folder works)  |
+| `printer/`       | What the Spectrum prints (made by BMSpectrum; see Peripherals) |
 | `unzipped/`      | The file last opened from each `.zip` (made by BMSpectrum; it can be deleted) |
 | `firmware/`      | Wi-Fi firmware                                              |
 
 ## USB sticks
 
 Tapes, snapshots, disks and cartridges can also be opened from USB sticks
-(FAT32 or FAT16, up to three). While one is plugged in, the menu's file
+(FAT32, FAT16 or exFAT, up to three). While one is plugged in, the menu's file
 browser has a **<Drives>** entry at the top of each folder, for a page listing
 **SD:** (the card) and the sticks, **USB:**, **USB2:** and **USB3:**; **..** at
 the top of a drive goes there too. The first stick plugged in is USB:, the next
@@ -46,9 +45,10 @@ starting with it.
 |----------------|--------------|
 | Open a File    | Open a tape (which then loads itself), snapshot, disk or cartridge (see Files) |
 | Save Snapshot  | Keep the running program as it is, to go on with later (see Saving a snapshot) |
-| Tape           | Insert a tape without loading it, play or stop it, rewind, eject; Fast Loading |
+| Tape           | Insert a tape without loading it, play or stop it, rewind, eject; Record (see Saving to tape); Fast Loading |
 | Machine        | Which Spectrum to emulate (see Machines) |
 | Joysticks      | The interface each of the two joysticks is plugged into, and which gamepad it is (see Joysticks) |
+| Peripherals    | Disk and hard disk interfaces, microdrives, a Multiface, a mouse, a printer and sound boxes (see Peripherals) |
 | Video          | The screen size (smaller for a TV that cuts off the edges), the rotation (for a game drawn on its side), the frame lock, the refresh rate (Pi Zero, 2 and 3), the resolution (Pi 5), the CRT effect and its curvature, smooth scaling |
 | Keyboard       | Where the Spectrum's keys are |
 | Sound          | Volume, and HDMI or the headphone jack |
@@ -71,13 +71,15 @@ boot.
 | Snapshots: `.z80` `.sna` `.szx` `.sp` | The program goes on from where it was saved |
 | +3 disks: `.dsk` | The machine changes to a +3 if it isn't one, and starts the disk |
 | +D disks: `.mgt` `.img` | A +D interface is fitted. Type `RUN` to start a disk that has its G+DOS system on it; the others need a system disk first |
+| Other disks: `.opd` `.opu`, `.d40` `.d80`, `.trd` `.scl` | An Opus Discovery, a Didaktik 80 or a Beta 128 is fitted, with a ROM of your own (see Peripherals) |
+| Microdrive cartridges: `.mdr` | Interface 1 is fitted, with a ROM of your own, and the cartridge put in microdrive 1 |
 | Archives: `.zip` `.gz` | The first file in it that can be opened is |
 
-Those are the types BMSpectrum's tests open. The browser also lists others
-that Fuse can open (`.rzx` recordings, `.dck` Timex cartridges, `.wav` tapes,
-Interface 1 microdrives and more), which haven't been tried in BMSpectrum;
-some need ROMs that it doesn't have. TR-DOS disks (`.trd`, `.scl`) need a
-Pentagon or Scorpion, with ROMs of your own: choose it in *Machine* first.
+BMSpectrum's tests open all of those but the row of other disks, whose ROMs
+they haven't got. The browser also lists more that Fuse can open (`.rzx`
+recordings, `.dck` Timex cartridges, `.wav` tapes and others), which haven't
+been tried in BMSpectrum. A TR-DOS disk (`.trd`, `.scl`) opens in a Beta 128 on
+a 48K or 128K, or in a Pentagon or Scorpion, which have one built in.
 
 Tapes load as fast as the Pi can. A few programs with unusual loaders may not
 load that way: turn off *Fast Loading* in *Tape*, and if that isn't enough,
@@ -125,8 +127,22 @@ there first. To load what you saved, choose *Rewind* there and type `LOAD
 A +3 saves to disk unless you type `SAVE "t:"` first (and `LOAD "t:"` to load
 from tape).
 
-Programs that save in a way of their own, without the ROM, can't have it kept,
-and nothing is kept with `traps=0` in `cmdline.txt`.
+**Programs that save in a way of their own**, without the ROM, need the tape
+recorder:
+
+1. Get the program to the point where it is about to save.
+2. Choose *Tape*, *Record*. The menu closes, and `Recording` shows at the
+   bottom of the screen.
+3. Have the program save. It takes as long as it did on a real Spectrum.
+4. Choose *Tape*, *Stop Recording*.
+
+What was recorded is a new tape in the SD card's `tapes` folder:
+`recorded-1.tzx`, `recorded-2.tzx` and so on. Everything saved while it
+records is on it, with the ROM's `SAVE` too. A reset, opening a file, a change
+of machine, a reboot or a shut down stops it as well, and it stops by itself
+after 45 minutes; what was recorded until then is kept.
+
+With `traps=0` in `cmdline.txt`, use *Record* for every `SAVE`.
 
 ### Saving to disk
 
@@ -150,6 +166,46 @@ tries to write:
   copy protected ones, and `.dsk` files with tracks of different kinds
 - `.fdi`, `.scl` and `.td0` files
 - files marked read only on the SD card or USB stick
+
+Microdrive cartridges are saved in the same way, `.bak` and all. A hard disk
+image is written to where it is, with no `.bak`: copy it first if you may want
+it back.
+
+## Peripherals
+
+What is plugged into the back of the Spectrum. Choosing any of these but the
+mouse and the printer **resets the Spectrum**, as they could only be plugged in
+with it switched off.
+
+| Item | What it is |
+|---|---|
+| Disk | A disk interface: +D or DISCiPLE; or, with ROMs of your own, Beta 128, Opus Discovery or Didaktik 80. One at a time |
+| Interface 1 | Sinclair's, for microdrives, with a ROM of your own. *Microdrive 1* and *2* then appear, to insert a cartridge (`.mdr`), make a new one or eject it. A new one goes in the `disks` folder as `microdrive-1.mdr`, and has to be formatted: `FORMAT "m";1;"name"` |
+| Hard Disk | A hard disk or memory card interface: simple 8-bit IDE, DivIDE, DivMMC, ZXMMC, ZXCF or ZXATASP. *Image* then appears, to choose its `.hdf` file |
+| Multiface | Multiface One on a 48K, 128 on a 128K or +2, 3 on a +2A or +3, with ROMs of your own |
+| Press the ... Button | Appears when a Multiface, DISCiPLE or Didaktik 80 is fitted: its button |
+| Kempston Mouse | A USB mouse as a Kempston mouse, for programs that can use one. *Swap Its Buttons* and *Speed* then appear |
+| Printer | A ZX Printer on a 48K, and the serial or parallel printer of the later ones |
+| Sound | A Melodik (the 128K's sound chip, for a 48K), Fuller Box, SpecDrum or Currah uSpeech, the last with ROMs of your own |
+
+`(no ROM)` marks what needs a file that isn't in the `roms` folder;
+[ROMS.txt](ROMS.txt) lists them. `(off)` after the one chosen means the machine
+running can't have it. The +2A and +3 take few: the hard disk interfaces,
+Multiface 3, the mouse and their own printer. The Melodik, Fuller Box, uSpeech
+and Didaktik 80 are for the 48K only.
+
+**Printing**: text goes on the end of `printer.txt` in the SD card's `printer`
+folder, and what a ZX Printer draws on the end of `zxprinter.pbm`, a picture
+that many image viewers open. To start again, delete them or give them other
+names. A 48K doesn't see its ZX Printer while a +D or DISCiPLE is fitted.
+
+**DivIDE, DivMMC and the others** start without the software they need: it has
+to be on the hard disk image or loaded from tape, as the real ones came with
+it in a chip of their own that starts out empty here, each time the Pi starts.
+
+**Snapshots**: opening one unplugs the interfaces it doesn't mention, as Fuse
+does. The mouse, printer and joysticks are plugged in again at once, and the
+rest at the next reset (F10).
 
 ## Machines
 
@@ -338,6 +394,16 @@ web UI.
 | `issue2`            | `0`, `1`                     | `0`      | An issue 2 Spectrum's keyboard, which a few early games need |
 | `joy1`, `joy2`      | see Joysticks                | `kempston`, `sinclair1` | The interface each joystick is plugged into |
 | `joy1_pad`, `joy2_pad` | `0` automatic, `1`-`4` a gamepad, `-1` none | `0` | Gamepad for joystick 1 and 2 |
+| `disk_interface`    | `none`, `plusd`, `disciple`, `beta128`, `opus`, `didaktik80` | `none` | Disk interface (see Peripherals) |
+| `interface1`        | `0`, `1`                     | `0`      | Interface 1, for microdrives |
+| `hard_disk`         | `none`, `simpleide`, `divide`, `divmmc`, `zxmmc`, `zxcf`, `zxatasp` | `none` | Hard disk interface |
+| `hard_disk_image`   | path, e.g. `/disks/hd.hdf`   | none     | The hard disk in it |
+| `multiface`         | `0`, `1`                     | `0`      | The Multiface for the machine |
+| `mouse`             | `0`, `1`                     | `0`      | A USB mouse as a Kempston mouse |
+| `mouse_swap`        | `0`, `1`                     | `0`      | Swap its buttons |
+| `mouse_speed`       | 10 to 400                    | `100`    | Its speed, in percent |
+| `printer`           | `0`, `1`                     | `0`      | Printer, to files in `printer` |
+| `sound_box`         | `none`, `melodik`, `fuller`, `specdrum`, `uspeech` | `none` | Sound interface |
 | `gpio_joysticks`    | `0`, `1`                     | `0`      | Joysticks on the GPIO header |
 | `typed_keys`        | `0`, `1`                     | `1`      | Punctuation keys type what is printed on them (see Keyboard) |
 | `aspect`            | number                       | `1.0`    | Multiplies the width of the picture |

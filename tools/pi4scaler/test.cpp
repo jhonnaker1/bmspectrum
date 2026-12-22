@@ -43,7 +43,8 @@
 #include <string.h>
 #include <vector>
 
-// BMSpectrum's frame buffer (src/port/platform.c) and XRoar's usual picture.
+// BMSpectrum's frame buffer (src/port/platform.c) and the picture BMCoco's
+// emulator drew, from which these tests come.
 static const int SrcW = 736, SrcH = 288;
 static const int ViewX = 0, ViewY = 0, ViewW = 640, ViewH = 240;
 

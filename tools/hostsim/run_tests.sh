@@ -148,10 +148,36 @@ check_tone() {
     fi
 }
 
+# unchanged NAME FILE: FILE is as it was made
+unchanged() { cmp -s "$FILES/$2" "$OUT/$1/$2"; }
+
 DUMP='dump 16384 6912'
 # 128 BASIC from the 128's start-up menu (the second item).
 BASIC128="$(keys 200 10 $K_DOWN $K_ENTER)"
 
+# side_by_side COMMAND...: runs each at the same time as the others, as many at
+# a time as there are fast cores, then shows their results in order.
+JOBS=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc 2>/dev/null || echo 2)
+side_by_side() {
+    local command log
+    for command in "$@"; do
+        while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.1; done
+        { $command; echo "END"; } > "$OUT/${command// /_}.txt" 2>&1 &
+    done
+    wait
+    for command in "$@"; do
+        log="$OUT/${command// /_}.txt"
+        grep -v '^END$' "$log"
+        FAILED=$((FAILED + $(grep -c '^FAIL' "$log")))
+        [ "$(tail -1 "$log")" = END ] || fail "$command" "stopped before its end"
+    done
+}
+
+# The sections, each a function.
+SECTIONS=()
+
+SECTIONS+=(section_each_machine_starts)
+section_each_machine_starts() {
 echo "Each machine starts"
 boot() {
     local machine=$1 regex=$2
@@ -179,7 +205,10 @@ check_log boot-ts2068 "machine 60\.1[0-9] Hz, synchronised" "the TS2068 is locke
 run boot-50hz "machine=48" "300 audio\n301 quit\n" 50
 check_log boot-50hz "machine 50\.08 Hz, synchronised to the display" "a 48K is locked to a 50 Hz display"
 check_audio boot-50hz
+}
 
+SECTIONS+=(section_missing_roms)
+section_missing_roms() {
 echo "Missing ROMs"
 run noroms "machine=pentagon" "$(keys 200 10 $K_ENTER)450 $DUMP after.scr\n451 quit\n"
 check_log noroms "ROMs not found for the pentagon: 128p-0.rom, 128p-1.rom, trdos.rom" \
@@ -188,7 +217,10 @@ check_screen noroms after.scr "© 1982 Sinclair Research Ltd" "a 48K starts inst
 mkdir -p "$OUT/empty" && (cd "$OUT/empty" && printf '100 quit\n' | \
     BMSPECTRUM_CMDLINE="root=." "$SIM" > log.txt 2>&1)
 check_log empty "ROMs not found: 48.rom" "with no ROMs at all, it says which are missing"
+}
 
+SECTIONS+=(section_typing)
+section_typing() {
 echo "Typing"
 # P, then " (Symbol Shift+P): the same Spectrum key, which its ROM takes
 # again only after a pause.
@@ -203,7 +235,10 @@ if screen typedoff a.scr | grep -q '^A$'; then
 else
     pass "typedoff: typed_keys=0 leaves Shift as Caps Shift"
 fi
+}
 
+SECTIONS+=(section_tapes)
+section_tapes() {
 echo "Tapes"
 run tap "machine=48" "200 run test.tap\n500 $DUMP a.scr\n501 audio\n502 quit\n"
 check_screen tap a.scr "^TAPE OK$" "a .tap loads and runs by itself"
@@ -222,7 +257,10 @@ if [ "$(python3 -I "$HERE/tone.py" "$OUT/realload/sound.wav" | cut -d' ' -f2)" -
 else
     fail realload "no loading sound"
 fi
+}
 
+SECTIONS+=(section_snapshots)
+section_snapshots() {
 echo "Snapshots"
 run snap "machine=48" "200 run test.sna\n260 $DUMP sna.scr\n270 run test.z80\n330 $DUMP z80.scr\n331 quit\n"
 check_screen snap sna.scr "^SNA OK$" "a .sna snapshot runs"
@@ -230,7 +268,10 @@ check_screen snap z80.scr "^Z80 OK$" "a .z80 snapshot runs"
 # libspectrum 1.9.0 puts a .sp 16K too high; gen_fuse.sh corrects it.
 run snapsp "machine=48" "200 run test.sp\n260 $DUMP sp.scr\n261 quit\n"
 check_screen snapsp sp.scr "^SP OK$" "a .sp snapshot runs"
+}
 
+SECTIONS+=(section_compressed_files_zlib)
+section_compressed_files_zlib() {
 echo "Compressed files (zlib)"
 run zlib "machine=48" "200 run test.szx\n260 $DUMP szx.scr\n270 run test.zip\n330 $DUMP zip.scr\n340 run test.tap.gz\n640 $DUMP gz.scr\n641 quit\n"
 check_screen zlib szx.scr "^SZX OK$" "a .szx with compressed memory runs"
@@ -238,14 +279,16 @@ check_screen zlib zip.scr "^ZIP OK$" "a snapshot in a .zip runs"
 check_screen zlib gz.scr "^TAPE OK$" "a gzipped tape loads and runs"
 run snap128 "machine=128" "200 run test.sna\n260 $DUMP sna.scr\n261 quit\n"
 check_screen snap128 sna.scr "^SNA OK$" "a 48K snapshot opened on a 128 runs"
+}
 
+SECTIONS+=(section_saving_to_disk)
+section_saving_to_disk() {
 echo "Saving to disk"
 # savedisk NAME FILE SCRIPT: opens FILE on a +3, resets it (the disk stays
 # in), chooses +3 BASIC, types a program, and saves it to the disk.
 savedisk() {
     run "$1" "machine=plus3" "200 run $2\n$(keys 600 10 $K_F10)$(keys 900 15 $K_DOWN $K_ENTER)1000 type 10 print 6*7\\\\n\n1200 type save \"a:x\"\\\\n\n$3"
 }
-unchanged() { cmp -s "$FILES/$2" "$OUT/$1/$2"; }
 savedisk disk blank.dsk "1500 $DUMP a.scr\n1800 quit\n"
 check_log disk "Saved blank.dsk" "a disk saved to is written to its file by itself"
 if unchanged disk blank.dsk; then
@@ -299,7 +342,10 @@ mkdir -p "$OUT/diskusb/usb" && cp "$FILES/blank.dsk" "$OUT/diskusb/usb/"
 ENV="BMSPECTRUM_USB=1" savedisk diskusb usb/blank.dsk "1450 usb 1 0\n1600 quit\n"
 check_log diskusb "Not saved: .*blank.dsk: its USB stick was removed" "a stick pulled out too soon: its disk is ejected"
 if cmp -s "$FILES/blank.dsk" "$OUT/diskusb/usb/blank.dsk"; then pass "diskusb: its file is untouched"; else fail diskusb "its file changed"; fi
+}
 
+SECTIONS+=(section_saving_to_tape)
+section_saving_to_tape() {
 echo "Saving to tape"
 # savetape NAME FILE SCRIPT: opens FILE (if any) on a 48K, then types a
 # program (P is PRINT) and saves it to tape (S is SAVE; Enter starts it).
@@ -355,7 +401,34 @@ if cmp -s "$FILES/test.tap" "$OUT/tapeusb/usb/test.tap"; then pass "tapeusb: its
 mkdir -p "$OUT/tapero/tapes" && cp "$FILES/test.tap" "$OUT/tapero/tapes/ro.tap" && chmod a-w "$OUT/tapero/tapes/ro.tap"
 savetape tapero tapes/ro.tap "1500 quit\n"
 check_log tapero "Saved to tape .*tapes/saved-1.tap" "with a read only tape in, SAVE makes a new one"
+}
 
+SECTIONS+=(section_recording_a_tape)
+section_recording_a_tape() {
+echo "Recording a tape"
+# saver.z80 saves with a routine of its own when Space is pressed. Record is
+# the fifth item in the Tape menu.
+K_SPACE=44
+TORECORD="$K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
+RECORD="100 run saver.z80\n$(keys 200 10 $K_F12 $K_DOWN $K_DOWN $K_ENTER $TORECORD)"
+run record "machine=48" "${RECORD}400 key $K_SPACE 1\n405 key $K_SPACE 0\n600 shot rec.ppm\n1500 key $K_F12 1\n1503 key $K_F12 0\n$(keys 1510 10 $K_ENTER $TORECORD $K_ESC $K_ESC)1700 quit\n"
+check_log record "Recorded .*tapes/recorded-1.tzx" "what a program saves in its own way is recorded"
+mkdir -p "$OUT/recordload" && cp "$OUT/record/tapes/recorded-1.tzx" "$OUT/recordload/" 2>/dev/null
+run recordload "machine=48" "200 run recorded-1.tzx\n1500 $DUMP a.scr\n1501 quit\n"
+check_screen recordload a.scr "^TAPE OK$" "the recording loads and runs"
+# Stopped by a reboot, and by a reset; and with nothing saved.
+for how in "reboot:1500 webui reboot\n" "reset:1500 key $K_F10 1\n1503 key $K_F10 0\n"; do
+    name=record${how%%:*}
+    run "$name" "machine=48" "${RECORD}400 key $K_SPACE 1\n405 key $K_SPACE 0\n${how#*:}1700 quit\n"
+    check_log "$name" "Recorded .*tapes/recorded-1.tzx" "a ${how%%:*} stops the recording, and keeps it"
+done
+run recordnone "machine=48" "$(keys 200 10 $K_F12 $K_DOWN $K_DOWN $K_ENTER $TORECORD)500 type p1\\\\n\n700 key $K_F12 1\n703 key $K_F12 0\n$(keys 710 10 $K_ENTER $TORECORD $K_ESC $K_ESC)900 type s\"x\"\\\\n\n1000 type \\\\n\n1400 quit\n"
+check_log recordnone "Nothing was recorded" "a recording with nothing saved makes no tape"
+check_log recordnone "Saved to tape .*tapes/saved-1.tap" "after a recording, SAVE is saved at once again"
+}
+
+SECTIONS+=(section_saving_snapshots)
+section_saving_snapshots() {
 echo "Saving snapshots"
 # savesnap NAME MACHINE KEYS PROGRAM RUN: types PROGRAM on MACHINE (KEYS get
 # it to BASIC) and saves a snapshot from the menu, with the name it offers.
@@ -401,7 +474,10 @@ mkdir -p "$OUT/snapfail/snapshots" && chmod a-w "$OUT/snapfail/snapshots"
 run snapfail "machine=48" "$(keys 300 15 $SNAPKEYS $K_ENTER)500 quit\n"
 chmod u+w "$OUT/snapfail/snapshots"
 check_log snapfail "Can't save snapshot" "a snapshot that can't be written is reported"
+}
 
+SECTIONS+=(section_sound)
+section_sound() {
 echo "Sound"
 ENV="BMSPECTRUM_SIM_WAV=sound.wav" run beep "machine=128" "${BASIC128}260 type beep 1,0\\\\n\n450 audio\n451 quit\n"
 check_tone beep 261.6 "BEEP 1,0 is middle C"
@@ -415,7 +491,10 @@ if [ "$(python3 -I "$HERE/tone.py" "$OUT/volume0/sound.wav")" = "0 0" ]; then
 else
     fail volume0 "sound with volume=0"
 fi
+}
 
+SECTIONS+=(section_joysticks)
+section_joysticks() {
 echo "Joysticks"
 # joystick NAME CMDLINE PORT STATES...: in 128 BASIC, PRINT IN PORT with the
 # first gamepad (or "gpio:BITS", the GPIO joystick) set to each state.
@@ -459,30 +538,121 @@ if [ "$got" = "0" ]; then
 else
     fail nopad "IN 31 read $got"
 fi
+}
 
+SECTIONS+=(section_peripherals)
+section_peripherals() {
+echo "Peripherals"
+# basic NAME CMDLINE LINE...: types each LINE into 128 BASIC, with time to
+# take it, and dumps the screen to a.scr after the last.
+basic() {
+    local name=$1 cmdline=$2 script=$BASIC128 frame=300 line
+    shift 2
+    for line in "$@"; do
+        script="${script}${frame} type ${line}\\\\n\n"
+        frame=$((frame + 150 + 6 * ${#line}))
+    done
+    run "$name" "machine=128 $cmdline" "${script}${frame} $DUMP a.scr\n$((frame + 150)) quit\n"
+}
+PRINTMOUSE="type print in 64479;in 65503;in 64223\\\\n\n"
+run mouse "machine=128 mouse=1" "${BASIC128}300 mouse 10 0 1\n310 ${PRINTMOUSE}700 $DUMP a.scr\n701 quit\n"
+check_screen mouse a.scr "^100253$" "a Kempston mouse moved right, its left button down"
+run mousedown "machine=128 mouse=1" "${BASIC128}300 mouse 10 0 1\n305 mouse 5 20 0\n310 ${PRINTMOUSE}700 $DUMP a.scr\n701 quit\n"
+check_screen mousedown a.scr "^15236255$" "then on, and down, the button let go"
+# A snapshot of a kind that says nothing of them leaves both plugged in.
+run snapports "machine=128 mouse=1 mouse_speed=50 mouse_swap=1" "200 run ports.sna\n300 pad 0 32768\n301 mouse 20 10 1\n330 dump 36864 4 a.bin\n331 quit\n"
+got=" $(od -An -tu1 "$OUT/snapports/a.bin" 2>/dev/null | xargs)"
+if [ "$got" = " 1 10 251 254" ]; then
+    pass "snapports: after a snapshot the joystick and mouse are there, at half speed with the buttons swapped"
+else
+    fail snapports "joystick, X, Y and buttons:$got (wanted 1 10 251 254)"
+fi
+basic printer "printer=1" 'lprint "hello printer"'
+if grep -q "hello printer" "$OUT/printer/printer/printer.txt" 2>/dev/null; then
+    pass "printer: a 128's LPRINT goes to printer/printer.txt"
+else
+    fail printer "printer.txt: $(cat "$OUT/printer/printer/printer.txt" 2>&1 | head -3)"
+fi
+# A ZX Printer, on a 48K: LPRINT is extended mode (Tab), then C.
+K_TAB=43; K_C=6
+run zxprinter "machine=48 printer=1" "$(keys 200 15 $K_TAB $K_C)250 type \"abc\"\\\\n\n600 quit\n"
+if grep -q "abc" "$OUT/zxprinter/printer/printer.txt" 2>/dev/null \
+    && [ "$(head -c 17 "$OUT/zxprinter/printer/zxprinter.pbm" | tr -d '\n ')" = P42568 ]; then
+    pass "zxprinter: a 48K's LPRINT goes to the ZX Printer, as a picture and as text"
+else
+    fail zxprinter "printer/ has: $(ls "$OUT/zxprinter/printer" 2>/dev/null | tr '\n' ' ')"
+fi
+run noprinter "machine=48" "$(keys 200 15 $K_TAB $K_C)250 type \"abc\"\\\\n\n600 quit\n"
+if [ -n "$(find "$OUT/noprinter" -name 'print*' -o -name '*.pbm')" ]; then
+    fail noprinter "something was printed"
+else
+    pass "noprinter: with no printer, nothing is written"
+fi
+# A Melodik gives a 48K an AY chip: tone A at 1773400 / 16 / 252 = 439.8 Hz.
+ENV="BMSPECTRUM_SIM_WAV=sound.wav" run melodik "machine=48 sound_box=melodik" "200 quit\n"
+check_log melodik "Melodik .* fitted" "a Melodik is fitted to a 48K"
+# Simple 8-bit IDE: sector 1 written by OUTs to its registers.
+basic hdf "hard_disk=simpleide hard_disk_image=disk.hdf" "10 out 57071,1: out 57327,1: out 61167,0: out 61423,0: out 65263,224: out 65519,48" \
+    "20 for i=0 to 255: out 52975,i: next i" "run"
+python3 -I - "$OUT/hdf/disk.hdf" <<'END' && pass "hdf: a sector written to a hard disk is in its image" || fail hdf "the sector isn't in disk.hdf"
+import sys
+d = open(sys.argv[1], 'rb').read()[128 + 512:][:512]
+sys.exit(0 if bytes(range(256)) in (d[:256], d[0::2]) else 1)
+END
+run hdfnone "machine=48" "200 run disk.hdf\n300 quit\n"
+check_log hdfnone "can't open disk.hdf: Choose a Hard Disk interface" "a hard disk image without an interface says so"
+# The interfaces with ROMs that come with BMSpectrum, and one without.
+run disciple "machine=48 disk_interface=disciple" "$(keys 200 10 $K_F10)500 $DUMP a.scr\n501 quit\n"
+check_log disciple "DISCiPLE fitted" "a DISCiPLE is fitted"
+check_screen disciple a.scr "© 1982 Sinclair Research Ltd" "and the 48K starts with it"
+run nodisk "machine=48 disk_interface=opus" "300 $DUMP a.scr\n301 quit\n"
+check_log nodisk "Opus Discovery not fitted: no opus.rom" "an interface without its ROM is reported"
+check_screen nodisk a.scr "© 1982 Sinclair Research Ltd" "and the 48K starts without it"
+run mdrnone "machine=48" "200 run x.mdr\n300 quit\n"
+check_log mdrnone "can't open x.mdr: A microdrive needs if1-2.rom" "a microdrive cartridge without Interface 1's ROM says so"
+# From the menu: Peripherals, Disk Interface, DISCiPLE; the Spectrum resets.
+TOPERIPH="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
+run menuperiph "machine=48" "200 type p2+2\\\\n\n$(keys 300 15 $TOPERIPH $K_ENTER $K_DOWN $K_DOWN $K_ENTER)500 shot menu.ppm\n$(keys 510 15 $K_ESC $K_ESC)800 $DUMP a.scr\n801 quit\n"
+check_screen menuperiph a.scr "© 1982 Sinclair Research Ltd" "choosing a disk interface resets the Spectrum"
+if grep -q '^disk_interface=disciple$' "$OUT/menuperiph/bmspectrum.cfg" 2>/dev/null; then
+    pass "menuperiph: the choice is saved in bmspectrum.cfg"
+else
+    fail menuperiph "bmspectrum.cfg: $(cat "$OUT/menuperiph/bmspectrum.cfg" 2>/dev/null | tr '\n' ' ')"
+fi
+}
+
+SECTIONS+=(section_resets)
+section_resets() {
 echo "Resets"
 run reset "machine=48" "200 type p2+2\\\\n\n$(keys 300 10 $K_F10)500 $DUMP soft.scr\n510 type p2+2\\\\n\n600 key $K_LSHIFT 1\n$(keys 601 10 $K_F10)615 key $K_LSHIFT 0\n800 $DUMP hard.scr\n810 type p2+2\\\\n\n900 webui coldstart\n1100 $DUMP web.scr\n1101 quit\n"
 check_screen reset soft.scr "© 1982 Sinclair Research Ltd" "F10 resets"
 check_screen reset hard.scr "© 1982 Sinclair Research Ltd" "Shift+F10 resets"
 check_screen reset web.scr "© 1982 Sinclair Research Ltd" "the web UI's cold start resets"
 check_log reset "Web UI: hard reset" "the web UI's request was done"
+}
 
+SECTIONS+=(section_full_speed)
+section_full_speed() {
 echo "Full speed"
-# FRAMES (23672) counts the Spectrum's frames: far more of them at full speed.
-run speed "machine=48" "200 dump 23672 2 a.bin\n500 dump 23672 2 b.bin\n$(keys 510 10 $K_F11)520 dump 23672 2 c.bin\n820 dump 23672 2 d.bin\n821 quit\n"
-frames() { python3 -I -c "import sys; a = open(sys.argv[1], 'rb').read(); b = open(sys.argv[2], 'rb').read(); print((b[0] + 256 * b[1] - a[0] - 256 * a[1]) % 65536)" "$OUT/speed/$1" "$OUT/speed/$2"; }
+# FRAMES (23672) counts the Spectrum's frames: far more of them at full speed,
+# which is timed for a tenth as long, being so much more to emulate.
+run speed "machine=48" "200 dump 23672 3 a.bin\n500 dump 23672 3 b.bin\n$(keys 510 10 $K_F11)520 dump 23672 3 c.bin\n550 dump 23672 3 d.bin\n551 quit\n"
+frames() { python3 -I -c "import sys; a = open(sys.argv[1], 'rb').read(); b = open(sys.argv[2], 'rb').read(); print(int.from_bytes(b, 'little') - int.from_bytes(a, 'little'))" "$OUT/speed/$1" "$OUT/speed/$2"; }
 normal=$(frames a.bin b.bin); fast=$(frames c.bin d.bin)
 if [ "$normal" -ge 240 ] && [ "$normal" -le 260 ]; then
     pass "speed: 300 frames of a 60 Hz display are 250 of the Spectrum's ($normal)"
 else
     fail speed "300 display frames ran $normal Spectrum frames, not about 250"
 fi
-if [ "$fast" -gt $((normal * 2)) ]; then
-    pass "speed: F11 runs it at full speed ($fast frames)"
+if [ $((fast * 10)) -gt $((normal * 2)) ]; then
+    pass "speed: F11 runs it at full speed ($fast frames in a tenth of the time)"
 else
     fail speed "F11: $fast frames against $normal"
 fi
+}
 
+SECTIONS+=(section_the_menu)
+section_the_menu() {
 echo "The menu"
 # The main menu opens on Open a File; below it are Save Snapshot, Tape and Machine.
 run menuopen "machine=48" "$(keys 200 15 $K_F12 $K_ENTER 23 $K_ENTER)400 $DUMP a.scr\n401 audio\n402 quit\n"
@@ -507,7 +677,10 @@ else
 fi
 run menuwait "machine=48" "$(keys 200 10 $K_F12)800 audio\n801 quit\n"
 check_audio menuwait
+}
 
+SECTIONS+=(section_the_refresh_rate_pi_zero_2_and_3)
+section_the_refresh_rate_pi_zero_2_and_3() {
 echo "The refresh rate (Pi Zero, 2 and 3)"
 CONFIG=$HERE/../../sdcard/config.txt
 # rate NAME DISPLAY SCRIPT: with the card's config.txt; DISPLAY says whether
@@ -518,7 +691,7 @@ rate() {
     ENV="BMSPECTRUM_50HZ=$2" run "$1" "machine=48" "$3"
 }
 mode() { grep '^hdmi_mode=' "$OUT/$1/config.txt"; }
-TORATE="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
+TORATE="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
 rate rate50 yes "$(keys 200 15 $TORATE $K_UP $K_ENTER $K_UP $K_ENTER)900 quit\n"
 if [ "$(mode rate50)" = hdmi_mode=19 ] && [ "$(diff "$CONFIG" "$OUT/rate50/config.txt" | grep -c '^>')" = 1 ] \
     && cmp -s "$CONFIG" "$OUT/rate50/config.txt.bak" && grep -q "reboot requested" "$OUT/rate50/log.txt"; then
@@ -560,10 +733,16 @@ if [ "$(mode rateown)" = hdmi_mode=34 ]; then
 else
     fail rateown "config.txt has $(mode rateown)"
 fi
+}
 
+SECTIONS+=(section_rotation)
+section_rotation() {
 echo "Rotation"
 run rotate "machine=48 rotate=90" "100 quit\n"
 check_log rotate "view 240x320" "rotate=90 shows the picture on its side"
+}
+
+side_by_side "${SECTIONS[@]}"
 
 # ---- Software from a collection -------------------------------------------------
 
@@ -609,16 +788,22 @@ for path in sys.stdin.read().splitlines():
         done < <(find "$BMSPECTRUM_SOFTWARE" -type f -iname "*.$ext" 2>/dev/null | sort | \
                  if [ "$ext" = mgt ]; then with_gdos; else awk 'NR % 97 == 1'; fi | head -"$count")
     }
-    soft tap 4 48
-    soft tzx 4 128
-    soft z80 4 48
-    soft sna 2 48
-    soft szx 2 128
-    soft sp 2 48
-    soft pzx 2 48
-    soft csw 2 48
-    soft dsk 3 plus3
-    soft mgt 1 48
+    microdrive() {
+    # A microdrive, with Interface 1's ROM if the collection has it: New
+    # Cartridge in the menu, FORMAT and SAVE; then another run loads it.
+    # ("p would be one key press: they are the same key.)
+    IF1=$(find "$BMSPECTRUM_SOFTWARE" -type f -name if1-2.rom 2>/dev/null | head -1)
+    if [ -n "$IF1" ]; then
+        mkdir -p "$OUT/microdrive/roms" "$OUT/microdriveload/roms"
+        cp "$IF1" "$OUT/microdrive/roms/"; cp "$IF1" "$OUT/microdriveload/roms/"
+        run microdrive "machine=128 interface1=1" "$(keys 100 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_ENTER $K_ENTER $K_ESC $K_ESC)$(keys 400 10 $K_DOWN $K_ENTER)500 type format \"m\";1;\"test\"\\\\n\n1500 type \\\\n\n1600 type 10 print \"microdrive ok\"\\\\n\n1900 type save *\"m\";1;\"test\"\\\\n\n3500 $DUMP a.scr\n3501 quit\n"
+        check_log microdrive "Saved .*disks/microdrive-1.mdr" "a new cartridge is formatted and saved to the card"
+        cp "$OUT/microdrive/disks/microdrive-1.mdr" "$OUT/microdriveload/" 2>/dev/null
+        run microdriveload "machine=128" "100 run microdrive-1.mdr\n$(keys 500 10 $K_DOWN $K_ENTER)600 type load *\"m\";1;\"test\"\\\\n\n2400 type \\\\n\n2500 type run\\\\n\n2700 $DUMP a.scr\n2701 quit\n"
+        check_screen microdriveload a.scr "^microdrive ok$" "opening it fits Interface 1, and the program loads"
+    fi
+    }
+    side_by_side microdrive "soft tap 4 48" "soft tzx 4 128" "soft z80 4 48" "soft sna 2 48" "soft szx 2 128" "soft sp 2 48" "soft pzx 2 48" "soft csw 2 48" "soft dsk 3 plus3" "soft mgt 1 48"
 fi
 
 echo

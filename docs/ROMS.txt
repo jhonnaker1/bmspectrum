@@ -18,11 +18,17 @@ Most are copyright Amstrad, who allow them to be passed on but not sold.
 README.copyright in this folder says whose each is, and on what terms.
 
 These don't, as their owners haven't said that they may be passed on. To
-use these machines, copy ROMs of your own into this folder under these
-names:
+use these machines and interfaces, copy ROMs of your own into this folder
+under these names:
 
   Pentagon 128K            128p-0.rom  128p-1.rom  trdos.rom
   Pentagon 512K, 1024K     the same, and gluck.rom
   Scorpion ZS 256          256s-0.rom to 256s-3.rom
+  Beta 128 (TR-DOS)        trdos.rom
+  Opus Discovery           opus.rom
+  Didaktik 80              didaktik80.rom
+  Interface 1              if1-2.rom
+  Multiface One, 128, 3    mf1.rom, mf128.rom, mf3.rom
+  Currah uSpeech           uspeech.rom  sp0256-al2.rom
 
-The menu (F12, Machine) marks the machines whose ROMs are missing.
+The menu (F12, Machine and Peripherals) marks what has its ROMs missing.
