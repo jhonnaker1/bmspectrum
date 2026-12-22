@@ -62,7 +62,15 @@ BMSPECTRUM_SOFTWARE=~/spectrum tools/hostsim/run_tests.sh
 ```
 
 If there is an Interface 1 ROM (`if1-2.rom`) among it, microdrives are tested
-too. The tests run several at a time and take about 15 seconds.
+too. The interfaces whose ROMs BMSpectrum doesn't ship (Beta 128, Opus
+Discovery, Didaktik 80, Interface 1, Multiface and uSpeech) are tested with a
+folder of your own ROMs, named as in [ROMS.txt](ROMS.txt) or in MAME's zips:
+
+```
+BMSPECTRUM_ROMS=~/roms tools/hostsim/run_tests.sh
+```
+
+The tests run several at a time and take about 15 seconds.
 
 Each test runs in its own folder under `tools/hostsim/out/`, which stands
 in for the SD card, with its log (`log.txt`) and screenshots (`.ppm`).

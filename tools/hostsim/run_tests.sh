@@ -36,6 +36,10 @@
 # each kind of file in it are loaded too: each must open, and change the
 # picture. Their screenshots are left in out/software/ to look at.
 #
+# With BMSPECTRUM_ROMS set to a folder of ROMs that BMSpectrum doesn't ship,
+# under the names in docs/ROMS.txt or as MAME's zips (extra_roms.py), the
+# interfaces that need them are tested. The folder is only read.
+#
 # Output, including screenshots (.ppm), goes to tools/hostsim/out/.
 #
 
@@ -53,6 +57,11 @@ make -s -C "$HERE" -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || ec
 rm -rf "$OUT"
 mkdir -p "$FILES"
 python3 -I "$HERE/make_spectrum_tests.py" "$FILES" "$ROMS/48.rom" || exit 1
+EXTRA=$OUT/extra_roms
+if [ -n "${BMSPECTRUM_ROMS:-}" ]; then
+    mkdir -p "$EXTRA"
+    python3 -I "$HERE/extra_roms.py" "$BMSPECTRUM_ROMS" "$EXTRA" || exit 1
+fi
 
 FAILED=0
 pass() { echo "PASS  $1"; }
@@ -819,6 +828,113 @@ if unchanged mediasave blank.dsk; then
     fail mediasave "blank.dsk hasn't changed"
 else
     pass "mediasave: a disk written to is saved before it is ejected"
+fi
+}
+
+SECTIONS+=(section_your_own_roms)
+section_your_own_roms() {
+[ -n "${BMSPECTRUM_ROMS:-}" ] || return 0
+echo "Interfaces with ROMs from $BMSPECTRUM_ROMS"
+# have ROM...: they were found there
+have() { local r; for r in "$@"; do [ -f "$EXTRA/$r" ] || { echo "SKIP  no $r"; return 1; }; done; }
+# with NAME CMDLINE SCRIPT: as run, with those ROMs too
+with() {
+    mkdir -p "$OUT/$1/roms"
+    cp "$EXTRA"/*.rom "$OUT/$1/roms/"
+    run "$@"
+}
+# slowly FRAME TEXT: types TEXT a key every 8 frames: 48 BASIC loses keys
+# that come faster while it speaks or lists. ^ is Enter; ~ is extended mode.
+slowly() {
+    local frame=$1 text=$2 i ch
+    for ((i = 0; i < ${#text}; i++)); do
+        ch=${text:i:1}
+        case $ch in
+            '^') keys $frame 1 $K_ENTER; frame=$((frame + 20)) ;;
+            '~') keys $frame 1 43 ;;
+            *) printf '%d type %s\\n' $frame "$ch" ;;
+        esac
+        frame=$((frame + 8))
+    done
+}
+# format FRAME: 48 BASIC's FORMAT, extended mode then symbol shift and 0
+format() {
+    keys $1 1 43
+    printf '%d key 224 1\\n%d key 39 1\\n%d key 39 0\\n%d key 224 0\\n' $(($1 + 15)) $(($1 + 18)) $(($1 + 21)) $(($1 + 24))
+}
+# saved_loads NAME FILE CMDLINE SCRIPT: the disk FILE that test NAME saved, in
+# another run, which SCRIPT makes load and run the program on it. (On a 128
+# it is saved to run by itself: its editor loses keys typed after a report.)
+saved_loads() {
+    mkdir -p "$OUT/$1load"
+    cp "$OUT/$1/$2" "$OUT/$1load/saved-$2"
+    with "$1load" "$3" "$4"
+    check_screen "$1load" a.scr "^saved ok" "and another run loads it"
+}
+
+if have trdos.rom; then
+    # The disk has no boot program: Fuse adds one as it opens it, which must
+    # not stop it being saved.
+    with trdos "machine=48 disk_interface=beta128" "210 webui disk 4 blank.trd\n$(slowly 300 'y^')$(slowly 400 '10p"saved ok"^')$(slowly 600 't~l15616^')$(slowly 800 's"zz"^')1800 quit\n"
+    check_log trdos "Saved blank.trd" "TR-DOS saves to a disk with no boot program"
+    TRLOAD="210 webui disk 4 saved-blank.trd\n$(slowly 300 'j"zz"^')$(slowly 900 'y^')$(slowly 1000 'r^')1300 $DUMP a.scr\n1301 quit\n"
+    saved_loads trdos blank.trd "machine=48 disk_interface=beta128" "$TRLOAD"
+    # TR-DOS labels both sides of a disk it formats as side 0.
+    with trdosformat "machine=48 disk_interface=beta128" "210 webui disk 4 blank.trd\n$(format 300)$(slowly 340 '"test"^')7000 $DUMP f.scr\n$(slowly 7100 'y^')$(slowly 7200 '10p"saved ok"^')$(slowly 7400 't~l15616^')$(slowly 7600 's"zz"^')8600 quit\n"
+    check_screen trdosformat f.scr "^2544/2544" "TR-DOS formats a disk"
+    saved_loads trdosformat blank.trd "machine=48 disk_interface=beta128" "$TRLOAD"
+fi
+if have opus.rom; then
+    with opus "machine=128 disk_interface=opus" "100 webui disk 12 blank.opd\n${BASIC128}$(slowly 500 'format "m";1;"test"^')$(slowly 3510 '^10 print "saved ok"^')$(slowly 3900 'save *"m";1;"zz" line 10^')5000 quit\n"
+    check_log opus "Saved blank.opd" "an Opus Discovery formats a disk, and saves to it"
+    saved_loads opus blank.opd "machine=128 disk_interface=opus" "100 webui disk 12 saved-blank.opd\n${BASIC128}$(slowly 500 'load *"m";1;"zz"^')1700 $DUMP a.scr\n1701 quit\n"
+fi
+if have didaktik80.rom; then
+    # Its FORMAT makes 40 tracks of the 80, and labels the second side 2.
+    with didaktik "machine=48 disk_interface=didaktik80" "100 webui disk 20 blank.d80\n$(format 300)$(slowly 340 '"a:test"^')$(slowly 700 'p')6500 $DUMP f.scr\n$(slowly 6600 '^10p"saved ok"^')$(slowly 7000 's*"zz"^')8500 quit\n"
+    check_screen didaktik f.scr "^Formatted 706 good blocks" "a Didaktik 80 formats a disk"
+    saved_loads didaktik blank.d80 "machine=48 disk_interface=didaktik80" "100 webui disk 20 saved-blank.d80\n$(slowly 300 'j*"zz"^')$(slowly 900 'r^')1300 $DUMP a.scr\n1301 quit\n"
+fi
+if have if1-2.rom; then
+    # New Cartridge in the menu, FORMAT and SAVE; then it goes in from the
+    # web UI. ("p would be one key press: they are the same key.)
+    with cartridge "machine=128 interface1=1" "$(keys 100 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_ENTER $K_ENTER $K_ESC $K_ESC)$(keys 400 10 $K_DOWN $K_ENTER)$(slowly 500 'format "m";1;"test"^')$(slowly 1700 '^10 print "saved ok"^')$(slowly 2100 'save *"m";1;"zz" line 10^')4000 quit\n"
+    check_log cartridge "Saved .*disks/microdrive-1.mdr" "a new microdrive cartridge is formatted and saved to"
+    cp "$OUT/cartridge/disks/microdrive-1.mdr" "$OUT/cartridge/cart.mdr" 2>/dev/null
+    saved_loads cartridge cart.mdr "machine=128 interface1=1" "100 webui mdr 0 saved-cart.mdr\n${BASIC128}$(slowly 500 'load *"m";1;"zz"^')3000 $DUMP a.scr\n3001 quit\n"
+fi
+# The Multiface's button, in Peripherals: its menu, and R to return.
+multiface() {
+    with mf$1 "machine=$1 multiface=1" "$(keys 300 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER)700 $DUMP a.scr\n710 type r\n900 $DUMP b.scr\n901 quit\n"
+    check_screen mf$1 a.scr "^MULTIFACE $2 " "its button brings up its menu on a $1"
+    if screen mf$1 b.scr | grep -q MULTIFACE; then
+        fail mf$1 "R didn't return to the Spectrum"
+    else
+        check_screen mf$1 b.scr "©.*(Sinclair|Amstrad)" "and the Spectrum goes on after it"
+    fi
+}
+have mf1.rom && multiface 48 1
+have mf128.rom && multiface 128 128
+have mf3.rom && multiface plus3 3
+if have uspeech.rom sp0256-al2.rom; then
+    # A program that waits two seconds, so that the keys are heard no more,
+    # and speaks.
+    ENV="BMSPECTRUM_SIM_WAV=sound.wav" with uspeech "machine=48 sound_box=uspeech" "190 $DUMP a.scr\n$(slowly 200 '10 m100^20 ls$="hello world"^r^')1000 quit\n"
+    check_screen uspeech a.scr "CURRAH" "a uSpeech starts"
+    if python3 -I - "$OUT/uspeech/sound.wav" <<'END'
+import array, sys, wave
+w = wave.open(sys.argv[1])
+rate = w.getframerate() * w.getnchannels()
+a = array.array('h', w.readframes(w.getnframes()))
+# Tenths of a second with sound, in the last speech after a second's silence.
+loud = [max(a[i:i + rate // 10]) - min(a[i:i + rate // 10]) > 500 for i in range(0, len(a), rate // 10)]
+while loud and not loud[-1]:
+    loud.pop()
+text = ''.join('#' if x else '.' for x in loud)
+print('sound:', text)
+sys.exit(0 if '.' * 10 in text and text.rstrip('#') != text and text.split('.' * 10)[-1].count('#') >= 5 else 1)
+END
+    then pass "uspeech: and speaks"; else fail uspeech "it didn't speak"; fi
 fi
 }
 

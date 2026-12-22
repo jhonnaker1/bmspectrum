@@ -34,7 +34,7 @@ acknowledgements.
 - Optional Ethernet or Wi-Fi with BMC64's web UI: manage the SD card from a
   browser and start programs
 
-Programs can save to tapes and to +3 and +D disks, and *Save Snapshot* in the
+Programs can save to tapes and disks, and *Save Snapshot* in the
 menu keeps any program as it is, to go on with later.
 
 ## ROMs

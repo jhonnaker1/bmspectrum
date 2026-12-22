@@ -20,7 +20,7 @@ Home (or Select+Start) for the menu. Joysticks in the menu changes that.
 Put your files in the tapes, snapshots and disks folders (or anywhere).
 They can be in .zip archives.
 
-What a program saves to a tape, or to a +3 or +D disk, is written to its
+What a program saves to a tape, or to a disk, is written to its
 file two seconds later: wait for "Saved" on the screen before switching
 off. The tape or disk as it was is kept as .bak. With no .tap or .tzx tape
 in, saves go to tapes/saved-1.tap. Save Snapshot in the menu (F12) keeps

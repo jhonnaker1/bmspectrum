@@ -31,4 +31,19 @@ under these names:
   Multiface One, 128, 3    mf1.rom, mf128.rom, mf3.rom
   Currah uSpeech           uspeech.rom  sp0256-al2.rom
 
+MAME has most of the interfaces' ROMs, under names of its own:
+
+  trdos.rom         trd503.rom       in spectrum_beta128.zip
+  opus.rom          opus-22.rom      in spectrum_opus.zip
+  didaktik80.rom    mdos10.bin       in spectrum_d80.zip (see below)
+  if1-2.rom         if1-2.rom        in spectrum_intf1.zip
+  mf1.rom           mf1_21_e4.rom    in spectrum_mface1.zip
+  mf128.rom         mf128_36_3c.rom  in spectrum_mface128.zip
+  mf3.rom           mf3_50_13.rom    in spectrum_mface3.zip
+  uspeech.rom       currah.rom       in spectrum_uspeech.zip
+  sp0256-al2.rom    sp0256a-al2.bin  in spectrum_uspeech.zip
+
+didaktik80.rom has to be 14336 bytes long: only the first 14336 of the 16384
+in mdos10.bin.
+
 The menu (F12, Machine and Peripherals) marks what has its ROMs missing.

@@ -75,8 +75,8 @@ boot.
 | Microdrive cartridges: `.mdr` | Interface 1 is fitted, with a ROM of your own, and the cartridge put in microdrive 1 |
 | Archives: `.zip` `.gz` | The first file in it that can be opened is |
 
-BMSpectrum's tests open all of those but the row of other disks, whose ROMs
-they haven't got. The browser also lists more that Fuse can open (`.rzx`
+BMSpectrum's tests open all of those, the row of other disks and microdrives
+with ROMs that don't come with it. The browser also lists more that Fuse can open (`.rzx`
 recordings, `.dck` Timex cartridges, `.wav` tapes and others), which haven't
 been tried in BMSpectrum. A TR-DOS disk (`.trd`, `.scl`) opens in a Beta 128 on
 a 48K or 128K, or in a Pentagon or Scorpion, which have one built in.
@@ -146,7 +146,7 @@ With `traps=0` in `cmdline.txt`, use *Record* for every `SAVE`.
 
 ### Saving to disk
 
-What the Spectrum writes to a +3 or +D disk goes into the disk's file by
+What the Spectrum writes to a disk goes into the disk's file by
 itself: about two seconds after the Spectrum stops writing, and before a
 reboot, a shut down, a change of machine or another file is opened. `Saved`
 and the file's name show on the screen. Wait for that before you switch the Pi
@@ -166,6 +166,13 @@ tries to write:
   copy protected ones, and `.dsk` files with tracks of different kinds
 - `.fdi`, `.scl` and `.td0` files
 - files marked read only on the SD card or USB stick
+
+A TR-DOS disk with no `boot` program is given a small one when it is opened,
+which starts the first BASIC program on it. If the Spectrum then writes to the
+disk, that goes into its file too.
+
+While a Didaktik 80 formats a disk, `Can't save` may show for a moment: the
+disk is not complete yet. `Saved` follows once it is.
 
 Microdrive cartridges are saved in the same way, `.bak` and all. A hard disk
 image is written to where it is, with no `.bak`: copy it first if you may want

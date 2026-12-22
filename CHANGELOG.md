@@ -8,8 +8,7 @@
   TC2068 and TS2068, with their ROMs included; the Pentagon and Scorpion
   with ROMs of your own
 - Tapes, snapshots, and +3 and +D disks, also in .zip and .gz archives
-- What a program saves to a +3 or +D disk is written to its file two seconds
-  later; the disk as it was is kept as `.bak`
+- What a program saves to a disk is written to its file two seconds later; the disk as it was is kept as `.bak`
 - What a program saves to tape goes on the end of the `.tap` or `.tzx` that is
   in, or on a new tape in the `tapes` folder
 - Save Snapshot in the menu keeps the running program, on any machine, as a

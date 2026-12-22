@@ -19,6 +19,8 @@
 #   blank.dsk            an empty, formatted +3 disk
 #   odd.dsk              the same with a track of 8 sectors, not 9, which
 #                        Fuse can read but not write as a .dsk
+#   blank.trd            an empty TR-DOS disk, blank.opd an Opus one and
+#                        blank.d80 a Didaktik one, those two not formatted
 #   deleted.dsk          the same as blank.dsk with a "deleted" mark on a
 #                        sector, which Fuse writes to a .dsk without saying
 #                        that it leaves the mark out
@@ -248,6 +250,19 @@ def write_hdf(path):
         f.write(header.ljust(128, b'\0') + bytes(cylinders * heads * sectors * 512))
 
 
+def write_blank_images(out):
+    trd = bytearray(80 * 2 * 16 * 256)
+    info = 8 * 256      # sector 9: the disk's description
+    trd[info + 225:info + 232] = bytes([0, 1, 0x16, 0, 0xf0, 0x09, 0x10])
+    trd[info + 234:info + 243] = b' ' * 9
+    trd[info + 245:info + 253] = b'blank   '
+    d80 = bytearray(80 * 2 * 9 * 512)
+    d80[0xb1:0xb4] = bytes([0x18, 80, 9])       # two sides, tracks, sectors
+    for name, data in (('trd', trd), ('d80', d80), ('opd', bytes(40 * 18 * 256))):
+        with open(os.path.join(out, 'blank.' + name), 'wb') as f:
+            f.write(data)
+
+
 def main():
     out, rom_path = sys.argv[1], sys.argv[2]
     rom = open(rom_path, 'rb').read()
@@ -264,6 +279,7 @@ def main():
     write_zip(os.path.join(out, 'test.zip'), rom)
     write_tap_gz(os.path.join(out, 'test.tap.gz'), os.path.join(out, 'test.tap'))
     write_dsk(os.path.join(out, 'blank.dsk'))
+    write_blank_images(out)
     write_dsk(os.path.join(out, 'odd.dsk'), odd_track=30)
     write_dsk(os.path.join(out, 'deleted.dsk'), deleted=True)
     with zipfile.ZipFile(os.path.join(out, 'diskzip.zip'), 'w', zipfile.ZIP_DEFLATED) as z:

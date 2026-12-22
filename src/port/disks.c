@@ -33,6 +33,10 @@
 #include "peripherals/disk/disk.h"
 #include "peripherals/disk/drive.h"
 #include "peripherals/disk/fdd.h"
+#include "settings.h"
+
+#include <libspectrum.h>
+#include "peripherals/disk/crc.h"
 
 #include "../host.h"
 #include "bmspectrum.h"
@@ -126,36 +130,110 @@ static int same_bytes(const struct scan *a, int at_a, const struct scan *b, int 
 	return memcmp(a->t.track + at_a, b->t.track + at_b, (size_t) n) == 0;
 }
 
+/* The sectors of a track: where each one's address mark and data mark are
+   (-1: it has no data). */
+#define MOST_SECTORS 128
+struct sectors {
+	int n;
+	int id[MOST_SECTORS], data[MOST_SECTORS];
+};
+
+static void find_sectors(struct scan *s, struct sectors *found)
+{
+	for (found->n = 0; found->n < MOST_SECTORS; found->n++) {
+		int id = scan_mark(s, 0xfe, 0xfe), data;
+		if (id < 0)
+			break;
+		s->pos = id + 7;     /* the mark, track, side, sector, size, checksum */
+		data = scan_mark(s, 0xf8, 0xfe);
+		found->id[found->n] = id;
+		found->data[found->n] = data;
+		if (data < 0) {
+			found->n++;
+			break;
+		}
+	}
+}
+
+/* The checksum of the address at ID, from its mark on, is right. */
+static int good_id(const struct scan *s, int id)
+{
+	libspectrum_word crc = 0xcdb4;    /* of the three A1 before the mark */
+	int i;
+	if (id + 7 > s->t.c_bpt)
+		return FALSE;
+	for (i = 0; i < 5; i++)
+		crc = crc_fdc(crc, s->t.track[id + i]);
+	return s->t.track[id + 5] == crc >> 8 && s->t.track[id + 6] == (crc & 0xff);
+}
+
+/* An image of nothing but the sectors' data doesn't say what side each is
+   labelled as, and Fuse labels them 0 and 1 when it opens one. TR-DOS
+   formats both sides as side 0, and the Didaktik the second as side 2;
+   neither minds which it reads. */
+static int sides_unlabelled(const disk_t *d)
+{
+	switch (d->type) {
+	case DISK_TRD: case DISK_D40: case DISK_D80:
+	case DISK_MGT: case DISK_IMG: case DISK_OPD:
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+static int same_but_for_side(const struct scan *a, int id_a, const struct scan *b, int id_b)
+{
+	const libspectrum_byte *at_a = a->t.track + id_a, *at_b = b->t.track + id_b;
+	return good_id(a, id_a) && good_id(b, id_b)
+	    && at_a[1] == at_b[1] && at_a[3] == at_b[3] && at_a[4] == at_b[4];
+}
+
+static int same_sector(const struct scan *a, int id_a, int data_a,
+                       const struct scan *b, int id_b, int data_b)
+{
+	if (!same_bytes(a, id_a, b, id_b, 7)
+	    && !(sides_unlabelled(&b->t) && same_but_for_side(a, id_a, b, id_b)))
+		return FALSE;
+	if (data_a < 0 || data_b < 0)
+		return data_a < 0 && data_b < 0;
+	return same_bytes(a, data_a, b, data_b, 1 + (0x80 << (a->t.track[id_a + 4] & 7)) + 2);
+}
+
 /* Every sector the same: its address, its kind of data mark, its data, and
-   the checksums. What lies between sectors may differ. */
-static int same_sectors(const disk_t *a, const disk_t *b)
+   the checksums. What lies between sectors may differ, and so may their
+   order around the track: FORMAT chooses one, and an image of nothing but
+   the sectors' data (.trd, .opd, .mgt) doesn't say which. */
+static int same_sectors(const disk_t *a, const disk_t *b /* read back */)
 {
 	int cylinders = a->cylinders > b->cylinders ? a->cylinders : b->cylinders;
 	int sides = a->sides > b->sides ? a->sides : b->sides;
-	int cylinder, side;
+	int cylinder, side, i, j;
+	/* A Didaktik disk says itself how many tracks it has, and Fuse opens
+	   only those; its FORMAT makes 40 on an 80 track disk unless told
+	   otherwise. The file holds the others too. */
+	if ((b->type == DISK_D40 || b->type == DISK_D80) && b->cylinders < a->cylinders)
+		cylinders = b->cylinders;
 	for (cylinder = 0; cylinder < cylinders; cylinder++)
 		for (side = 0; side < sides; side++) {
+			static struct sectors in_a, in_b;
+			char matched[MOST_SECTORS] = {0};
 			struct scan sa, sb;
 			scan_start(&sa, a, cylinder, side);
 			scan_start(&sb, b, cylinder, side);
-			for (;;) {
-				int id_a = scan_mark(&sa, 0xfe, 0xfe), id_b = scan_mark(&sb, 0xfe, 0xfe);
-				int data_a, data_b;
-				if (id_a < 0 && id_b < 0)
-					break;
-				/* the mark, track, side, sector, size, checksum */
-				if (id_a < 0 || id_b < 0 || !same_bytes(&sa, id_a, &sb, id_b, 7))
+			find_sectors(&sa, &in_a);
+			find_sectors(&sb, &in_b);
+			if (in_a.n != in_b.n)
+				return FALSE;
+			for (i = 0; i < in_a.n; i++) {
+				for (j = 0; j < in_b.n; j++)
+					if (!matched[j]
+					    && same_sector(&sa, in_a.id[i], in_a.data[i],
+					                   &sb, in_b.id[j], in_b.data[j]))
+						break;
+				if (j == in_b.n)
 					return FALSE;
-				sa.pos = id_a + 7;
-				sb.pos = id_b + 7;
-				data_a = scan_mark(&sa, 0xf8, 0xfe);
-				data_b = scan_mark(&sb, 0xf8, 0xfe);
-				if (data_a < 0 && data_b < 0)
-					break;
-				if (data_a < 0 || data_b < 0
-				    || !same_bytes(&sa, data_a, &sb, data_b,
-				                   1 + (0x80 << (sa.t.track[id_a + 4] & 7)) + 2))
-					return FALSE;
+				matched[j] = 1;
 			}
 		}
 	return TRUE;
@@ -164,10 +242,15 @@ static int same_sectors(const disk_t *a, const disk_t *b)
 static int reads_back(const disk_t *d, const char *path)
 {
 	disk_t copy;
-	int same;
+	int same, error, auto_load = settings_current.auto_load;
 	memset(&copy, 0, sizeof copy);
 	copy.flag = d->flag;
-	if (disk_open(&copy, path, 0, 0) != DISK_OK)
+	/* With auto_load, Fuse adds a boot program to a TR-DOS disk without one
+	   as it opens it: the copy would differ from what was written. */
+	settings_current.auto_load = 0;
+	error = disk_open(&copy, path, 0, 0);
+	settings_current.auto_load = auto_load;
+	if (error != DISK_OK)
 		return FALSE;
 	same = same_sectors(d, &copy);
 	disk_close(&copy);
