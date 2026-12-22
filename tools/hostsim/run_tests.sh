@@ -872,7 +872,7 @@ SECTIONS+=(section_profiles)
 section_profiles() {
 echo "Profiles"
 P=$OUT/profiles
-K_P=19; K_N=17; K_D=7; K_T=23; K_F=9
+K_P=19; K_N=17; K_D=7; K_T=23; K_F=9; K_R=21
 mkdir -p "$P"
 printf 'machine=128\nwebui=0\nvolume=60\n' > "$P/bmspectrum.cfg"
 cp "$P/bmspectrum.cfg" "$P/before.cfg"
@@ -899,6 +899,13 @@ if setting profiles/profiles/my-game fastload=0 && cmp -s "$P/bmspectrum.cfg" "$
 else
     fail profiles "fastload isn't only in the profile (see out/profiles/log2.txt)"
 fi
+# R(ename Profile), over the old name; its folder keeps its name.
+boot 5 "$(keys 120 10 $K_F12 $K_P $K_P $K_ENTER $K_R $K_ENTER 42 42 42 42 42 42 42)260 type Arcade\n290 shot rename.ppm\n$(keys 300 10 $K_ENTER)330 quit\n"
+if grep -q "^name=Arcade" "$P/profiles/my-game/profile.txt" && setting profiles/profiles/my-game fastload=0; then
+    pass "profiles: renamed, and it keeps its settings"
+else
+    fail profiles "not renamed (see out/profiles/log5.txt)"
+fi
 # Select Profile, Main (the first), Switch and Reboot (above Back).
 boot 3 "$(keys 120 10 $K_F12 $K_P $K_P $K_ENTER $K_ENTER $K_ENTER $K_UP)195 shot switch.ppm\n$(keys 200 10 $K_ENTER)400 quit\n"
 if grep -q "reboot requested" "$P/log3.txt" && grep -q "^profile=main" "$P/profiles/active.txt"; then
@@ -913,6 +920,69 @@ if [ -d "$P/profiles" ] && [ ! -e "$P/profiles/my-game" ] && cmp -s "$P/bmspectr
 else
     fail profiles "not deleted (see out/profiles/log4.txt)"
 fi
+}
+
+SECTIONS+=(section_web_server)
+section_web_server() {
+echo "The web UI's server"
+local W=$OUT/webserver url got header='X-BMSpectrum-Web: 1'
+local port; port=$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+url=http://127.0.0.1:$port
+mkdir -p "$W/profiles/games" "$W/profiles/other"
+printf 'machine=128\n' > "$W/bmspectrum.cfg"
+printf 'name=Games\n' > "$W/profiles/games/profile.txt"
+printf 'machine=48\n' > "$W/profiles/games/bmspectrum.cfg"
+printf 'name=Other\n' > "$W/profiles/other/profile.txt"
+printf 'mine\n' > "$W/profiles/other/my own file.txt"
+# start: a boot of that card, until the server answers. It ends by itself
+# if a test doesn't end it.
+start() {
+    ENV="BMSPECTRUM_WEB=$port BMSPECTRUM_WEB_PIN=${1:-}" run webserver "" "60000 quit\n" &
+    local i
+    for i in $(seq 100); do
+        curl -s -o /dev/null -m 2 $url/ && return
+        sleep 0.1
+    done
+}
+# get PATH and post PATH [CURL OPTIONS]: the reply, then its status code
+get() { curl -s -m 10 -w ' %{http_code}' "$url$1"; }
+post() { local path=$1; shift; curl -s -m 10 -w ' %{http_code}' -X POST -H "$header" "$@" "$url$path"; }
+# expect GOT PATTERN MESSAGE
+expect() { if [[ $1 == $2 ]]; then pass "webserver: $3"; else fail webserver "$3 (got: ${1:0:300})"; fi; }
+start
+expect "$(get /)" '*</html>* 200' "sends the page"
+expect "$(get /api/status)" '*"machine":"Spectrum 128K"*200' "and what is running"
+expect "$(get /api/profiles)" '*"running":"main"*"name":"Games"*"machine":"Spectrum 48K"*200' "lists the profiles"
+expect "$(post '/api/profiles/rename?id=games&name=Arcade%20%26%20%22Fun%22')" '*"ok":true* 200' "renames one"
+expect "$(get /api/profiles)" '*"name":"Arcade & \\"Fun\\""*' "whose new name is listed"
+expect "$(post '/api/profiles/rename?id=main&name=x')" '* 403' "but not Main"
+expect "$(post '/api/profiles/rename?id=gone&name=x')" '* 404' "or one that isn't there"
+expect "$(curl -s -m 10 -w ' %{http_code}' -X POST "$url/api/profiles/delete?id=games")" '* 403' "refuses other sites' pages"
+expect "$(post '/api/fs/save?vol=SD&path=/profiles/games/bmspectrum.cfg' --data-binary $'machine=plus3\nmultiface=1\n')" '*"ok":true* 200' "saves a profile's settings"
+expect "$(get /api/profiles)" '*"machine":"Spectrum +3"*"fitted":"Multiface"*' "which show in its summary"
+expect "$(cat "$W/profiles/games/bmspectrum.cfg.bak")" 'machine=48' "and keeps the old ones as .bak"
+expect "$(post '/api/profiles/delete?id=main')" '* 403' "doesn't delete Main"
+expect "$(post '/api/profiles/switch?id=games')" '*"ok":true* 202' "switches to a profile"
+wait
+start
+expect "$(get /api/status)" '*"machine":"Spectrum +3"*' "which runs after the reboot"
+expect "$(post '/api/profiles/delete?id=games')" '* 409' "and can't be deleted then"
+expect "$(post '/api/profiles/delete?id=other')" '* 500' "a folder with other files in it stays"
+expect "$(cat "$W/profiles/other/my own file.txt")" mine "with those files"
+post '/api/profiles/switch?id=main' > /dev/null
+wait
+start 1234
+expect "$(get /api/status)" '* 401' "asks for the PIN"
+url=http://any:1234@127.0.0.1:$port
+expect "$(post '/api/profiles/delete?id=games')" '*"ok":true* 200' "deletes a profile"
+if [ ! -e "$W/profiles/games" ]; then
+    pass "webserver: with its folder and its .bak"
+else
+    fail webserver "the deleted profile's folder is still there"
+fi
+expect "$(post /api/shutdown)" '* 202' "and powers off"
+wait
+check_log webserver "power off requested" "which the emulator does"
 }
 
 SECTIONS+=(section_your_own_roms)
@@ -977,6 +1047,13 @@ if have didaktik80.rom; then
     # Its FORMAT makes 40 tracks of the 80, and labels the second side 2.
     with didaktik "machine=48 disk_interface=didaktik80" "100 webui disk 20 blank.d80\n$(format 300)$(slowly 340 '"a:test"^')$(slowly 700 'p')6500 $DUMP f.scr\n$(slowly 6600 '^10p"saved ok"^')$(slowly 7000 's*"zz"^')8500 quit\n"
     check_screen didaktik f.scr "^Formatted 706 good blocks" "a Didaktik 80 formats a disk"
+    # Its button saves what is running as SNAPSHOT00.
+    mkdir -p "$OUT/didaktiksnap" "$OUT/didaktiksnapload"
+    cp "$OUT/didaktik/blank.d80" "$OUT/didaktiksnap/snap.d80"
+    with didaktiksnap "machine=48 disk_interface=didaktik80" "100 webui disk 20 snap.d80\n$(slowly 300 '10p"snapped"^20g10^r^')$(keys 1000 15 $K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER)1900 quit\n"
+    cp "$OUT/didaktiksnap/snap.d80" "$OUT/didaktiksnapload/"
+    with didaktiksnapload "machine=48 disk_interface=didaktik80" "100 webui disk 20 snap.d80\n$(slowly 300 'j*"SNAPSHOT00"^')900 $DUMP a.scr\n901 quit\n"
+    check_screen didaktiksnapload a.scr "^snapped" "its button saves a snapshot, which another run loads"
     saved_loads didaktik blank.d80 "machine=48 disk_interface=didaktik80" "100 webui disk 20 saved-blank.d80\n$(slowly 300 'j*"zz"^')$(slowly 900 'r^')1300 $DUMP a.scr\n1301 quit\n"
 fi
 if have if1-2.rom; then
@@ -997,9 +1074,27 @@ multiface() {
         check_screen mf$1 b.scr "©.*(Sinclair|Amstrad)" "and the Spectrum goes on after it"
     fi
 }
-have mf1.rom && multiface 48 1
-have mf128.rom && multiface 128 128
-have mf3.rom && multiface plus3 3
+# Its S saves a running program to tape, which another run loads: it goes on.
+# On a +3 the program needs the Multiface, on since its button was pressed
+# in that run, so the tape goes in with no reset.
+multiface_saves() {
+    local basic='10p"saved ok"^20g10^r^' before=
+    [ $1 != 48 ] && basic='10 print "saved ok"^^20 goto 10^^run^' before=$BASIC128
+    local button="$K_F12 $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER $K_DOWN $K_DOWN $K_DOWN $K_DOWN $K_ENTER"
+    with mfsave$1 "machine=$1 multiface=1" "$before$(slowly 350 "$basic")$(keys 1000 15 $button)1300 type s\n$(slowly 1400 'test^')$(slowly 1610 't^')5000 quit\n"
+    check_log mfsave$1 "Saved to tape .*saved-1.tap" "saves a running program to tape"
+    mkdir -p "$OUT/mfload$1"
+    cp "$OUT/mfsave$1/tapes/saved-1.tap" "$OUT/mfload$1/mf.tap"
+    if [ $1 = plus3 ]; then
+        with mfload$1 "machine=$1 multiface=1" "100 webui tape mf.tap\n$(keys 300 15 $button)610 type r\n$(keys 700 1 $K_ENTER)3000 $DUMP a.scr\n3001 quit\n"
+    else
+        with mfload$1 "machine=$1" "100 run mf.tap\n2700 $DUMP a.scr\n2701 quit\n"
+    fi
+    check_screen mfload$1 a.scr "^saved ok" "and another run loads it, and it goes on"
+}
+have mf1.rom && multiface 48 1 && multiface_saves 48
+have mf128.rom && multiface 128 128 && multiface_saves 128
+have mf3.rom && multiface plus3 3 && multiface_saves plus3
 if have uspeech.rom sp0256-al2.rom; then
     # A program that waits two seconds, so that the keys are heard no more,
     # and speaks.
@@ -1083,7 +1178,44 @@ for path in sys.stdin.read().splitlines():
         check_screen microdriveload a.scr "^microdrive ok$" "opening it fits Interface 1, and the program loads"
     fi
     }
-    side_by_side microdrive "soft tap 4 48" "soft tzx 4 128" "soft z80 4 48" "soft sna 2 48" "soft szx 2 128" "soft sp 2 48" "soft pzx 2 48" "soft csw 2 48" "soft dsk 3 plus3" "soft mgt 1 48"
+    russian() {
+    # The Pentagon and the Scorpion, with TR-DOS from BMSPECTRUM_ROMS and
+    # their ROMs from the collection, where each machine's are in one file.
+    local set=$OUT/russian_roms pentagon scorpion m f i name
+    pentagon=$(find "$BMSPECTRUM_SOFTWARE" -type f -size 64 -name 'Pentagon 128K (*(ES).rom' 2>/dev/null | head -1)
+    scorpion=$(find "$BMSPECTRUM_SOFTWARE" -type f -size 128 -name 'Scorpion ZS-256 TURBO+ v2.9*(RU).rom' 2>/dev/null | sort | tail -1)
+    if [ -z "$pentagon" ] || [ -z "$scorpion" ] || [ ! -f "$EXTRA/trdos.rom" ]; then
+        echo "SKIP  no Pentagon, Scorpion or TR-DOS ROMs"
+        return
+    fi
+    mkdir -p "$set"
+    cp "$EXTRA/trdos.rom" "$set/"
+    for i in 0 1; do dd if="$pentagon" of="$set/128p-$i.rom" bs=16384 skip=$i count=1 2>/dev/null; done
+    for i in 0 1 2 3; do dd if="$scorpion" of="$set/256s-$i.rom" bs=16384 skip=$i count=1 2>/dev/null; done
+    for m in pentagon scorpion; do
+        mkdir -p "$OUT/$m/roms"
+        cp "$set"/*.rom "$OUT/$m/roms/"
+        run $m "machine=$m" "500 $DUMP a.scr\n501 quit\n"
+        check_screen $m a.scr "TR-DOS" "starts, with TR-DOS in its menu"
+        i=0
+        while IFS= read -r f; do
+            i=$((i + 1))
+            name=software/$m-$i
+            mkdir -p "$OUT/$name/roms"
+            cp "$set"/*.rom "$OUT/$name/roms/"
+            cp "$f" "$OUT/$name/program.trd"
+            echo "$f" > "$OUT/$name/source.txt"
+            run "$name" "machine=$m" "200 $DUMP before.scr\n210 run program.trd\n3000 $DUMP after.scr\n3001 shot after.ppm\n3002 quit\n"
+            if grep -q "opened program.trd" "$OUT/$name/log.txt" && ! grep -q "Fuse error" "$OUT/$name/log.txt" &&
+               ! cmp -s "$OUT/$name/before.scr" "$OUT/$name/after.scr"; then
+                pass "$name: $(basename "$f")"
+            else
+                fail "$name" "$(basename "$f") didn't start"
+            fi
+        done < <(find "$BMSPECTRUM_SOFTWARE" -type f -iname "*$m*.trd" 2>/dev/null | sort | head -3)
+    done
+    }
+    side_by_side microdrive russian "soft tap 4 48" "soft tzx 4 128" "soft z80 4 48" "soft sna 2 48" "soft szx 2 128" "soft sp 2 48" "soft pzx 2 48" "soft csw 2 48" "soft dsk 3 plus3" "soft mgt 1 48"
 fi
 
 echo

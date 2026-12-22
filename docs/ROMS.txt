@@ -31,6 +31,11 @@ under these names:
   Multiface One, 128, 3    mf1.rom, mf128.rom, mf3.rom
   Currah uSpeech           uspeech.rom  sp0256-al2.rom
 
+A Pentagon's or Scorpion's ROMs often come in one file, 16384 bytes for each,
+in the order above: a Scorpion's 65536 byte file is 256s-0.rom to 256s-3.rom,
+and a Pentagon's 32768 byte file is 128p-0.rom and 128p-1.rom. On a Mac or
+Linux, "split -b 16384 file.rom" cuts one up.
+
 MAME has most of the interfaces' ROMs, under names of its own:
 
   trdos.rom         trd503.rom       in spectrum_beta128.zip

@@ -234,6 +234,16 @@ running can't have it. The +2A and +3 take few: the hard disk interfaces,
 Multiface 3, the mouse and their own printer. The Melodik, Fuller Box, uSpeech
 and Didaktik 80 are for the 48K only.
 
+**The Multiface's button** stops the Spectrum and shows a menu: **S** saves the
+running program, **R** returns to it. Saved to tape, it goes into the tape that
+is in, or on a new one in the `tapes` folder. A program saved with a Multiface 3
+only loads while one is fitted and on: press its button, then **R**, put the
+tape in with *Insert a Tape* in the *Tape* menu, and choose *Loader* on the +3.
+(*Open a File* resets the Spectrum, which switches the Multiface off.)
+
+**The Didaktik 80's button** saves the running program to the disk that is in,
+as `SNAPSHOT00`. `LOAD *"SNAPSHOT00"` brings it back.
+
 **Printing**: text goes on the end of `printer.txt` in the SD card's `printer`
 folder, and what a ZX Printer draws on the end of `zxprinter.pbm`, a picture
 that many image viewers open. To start again, delete them or give them other

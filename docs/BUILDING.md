@@ -111,7 +111,15 @@ BMSPECTRUM_SOFTWARE=~/spectrum tools/hostsim/run_tests.sh
 ```
 
 The second also opens some of each kind of file from a folder of Spectrum
-software. To use the simulator live in a browser, or to debug with it, see
+software. With `BMSPECTRUM_ROMS` set to a folder of ROMs that BMSpectrum doesn't
+ship (see [ROMS.txt](ROMS.txt)), the interfaces that need them are tested too.
+
+The simulator also has the web UI's server, the same code as on the Pi, with
+the few parts of Circle it needs made for the PC (`circle_sim.h`,
+`webui_sim.cpp`). `BMSPECTRUM_WEB=PORT` starts it, and `live.sh` does so by
+itself, so the web UI can be tried in a browser without a Pi.
+
+To use the simulator live in a browser, or to debug with it, see
 [SIMULATOR.md](SIMULATOR.md).
 
 `tools/pi4scaler` tests the shared Pi 4/5 ARM smooth scaling and CRT shader

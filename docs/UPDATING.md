@@ -30,6 +30,7 @@ them:
 | `src/port/hdmimode.c` | *Refresh Rate* on the Pi Zero, 2 and 3 |
 | `src/port/noscaler.c` | In place of Fuse's picture scalers, whose tables are too big for the kernel |
 | `src/port/compat.c`, `posix_extra.c`, `fswrap.c` | File and time services that newlib and FatFs lack |
+| `tools/hostsim/circle_sim.h` | The parts of Circle that `src/webui/` uses, for the simulator: a new one used there is needed here too |
 
 The port talks to Fuse through its host interface (`fuse-host.h`,
 `fuse-host-input.h`, `fuse-host-media.h`, `fuse-host-settings.h`).

@@ -61,6 +61,9 @@
  * server) start N frames late, as connecting does on the Pi
  * when the server is slow to answer.
  *
+ * BMSPECTRUM_WEB=PORT runs the web UI's server, the Pi's own code, at
+ * http://127.0.0.1:PORT/ (webui_sim.cpp); BMSPECTRUM_WEB_PIN sets its PIN.
+ *
  * With BMSPECTRUM_LIVE=PORT it runs in real time instead, with no script: the
  * screen, keyboard, gamepads and sound are in a web page at
  * http://127.0.0.1:PORT/ (live.c, live.html). tools/hostsim/live.sh starts it.
@@ -82,6 +85,7 @@
 #include "../../src/port/bmspectrum.h"
 #include "../../src/port/web_requests.h"
 #include "live.h"
+#include "webui_sim.h"
 
 /* Sends made, and their bytes: each would be a packet of its own on the
    Pi (Circle sends each one as a TCP segment). */
@@ -764,10 +768,12 @@ static void tick(void)
 	if (live) {
 		now = real_time();
 		live_poll();
+		webui_sim_yield();
 		return;
 	}
 	long f = (long) (now * refresh + 1e-6);
 	while (frame < f) {
+		webui_sim_yield();
 		frame++;
 		type_step();
 		run_script();
@@ -1143,6 +1149,9 @@ int main(void)
 	if (r)
 		refresh_later = atof(r);
 	settings_load();
+	r = getenv("BMSPECTRUM_WEB");
+	if (r)
+		webui_sim_start(atoi(r), getenv("BMSPECTRUM_WEB_PIN"));
 	bmspectrum_main();
 	return 0;
 }

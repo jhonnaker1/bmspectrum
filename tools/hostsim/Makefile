@@ -17,6 +17,7 @@ include $(ROOT)/src/port/fuse.mk
 all: $(OUT)/bmspectrum_sim
 
 CC ?= cc
+CXX ?= c++
 CFLAGS = -O2 -g -std=gnu11
 # Third-party code: built as it is, its warnings left to its authors.
 QUIET = -w
@@ -38,11 +39,13 @@ PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keyma
              web_requests.o menu_profiles.o profile_summary.o)
 CORE_OBJS := $(addprefix $(OUT)/bmspectrum/,settings.o profiles/profile_boot.o profiles/profile_kv.o \
              profiles/profile_store.o sdcard/sd_fs_file.o) $(OUT)/sd_fs_posix.o
+WEBUI_OBJS := $(addprefix $(OUT)/webui/,webui.o webui_fs.o webui_http.o webui_machine.o webui_media.o \
+              webui_profiles.o webui_assets.o webui_sim.o)
 ZLIB_OBJS := $(addprefix $(OUT)/zlib/,$(ZLIB_SRCS:.c=.o))
-OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(CORE_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
+OBJS := $(ZLIB_OBJS) $(LIBSPECTRUM_OBJS) $(FUSE_OBJS) $(PORT_OBJS) $(CORE_OBJS) $(WEBUI_OBJS) $(OUT)/host_sim.o $(OUT)/live.o
 
 $(OUT)/bmspectrum_sim: $(OBJS)
-	$(CC) -o $@ $(OBJS) -lm
+	$(CXX) -o $@ $(OBJS) -lm
 
 $(OUT)/libspectrum/%.o: $(LIBSPECTRUM)/%.c $(GEN_STAMP)
 	@mkdir -p $(dir $@)
@@ -85,13 +88,37 @@ $(OUT)/sd_fs_posix.o: $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_f
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
-$(OUT)/host_sim.o: host_sim.c live.h $(ROOT)/src/settings.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
+$(OUT)/host_sim.o: host_sim.c live.h webui_sim.h $(ROOT)/src/settings.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
 $(OUT)/live.o: live.c live.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -DLIVE_HTML=\"$(abspath live.html)\" -c -o $@ $<
+
+# The web UI's server, as on the Pi, with circle_sim.h for Circle's headers.
+CIRCLE_STAMP := $(OUT)/circle/.stamp
+CIRCLE_HEADERS := bcmpropertytags logger machineinfo netdevice string timer types \
+                  net/in net/ipaddress net/netsubsystem net/socket sched/scheduler sched/task
+$(CIRCLE_STAMP): Makefile
+	@mkdir -p $(OUT)/circle/net $(OUT)/circle/sched
+	@for h in $(CIRCLE_HEADERS); do echo '#include "circle_sim.h"' > $(OUT)/circle/$$h.h; done
+	@touch $@
+
+WEBUI_HEADERS := $(wildcard $(ROOT)/src/webui/*.h) $(ROOT)/src/port/web_requests.h \
+                 $(ROOT)/src/port/profile_summary.h $(ROOT)/src/host.h $(CORE_HEADERS) circle_sim.h webui_sim.h
+WEBUI_FLAGS = -O2 -g -Wall -I $(OUT) -I . -DBMSPECTRUM_VERSION='"sim"' -DBMSPECTRUM_GIT='"sim"'
+$(OUT)/webui/%.o: $(ROOT)/src/webui/%.cpp $(WEBUI_HEADERS) $(CIRCLE_STAMP)
+	@mkdir -p $(dir $@)
+	$(CXX) $(WEBUI_FLAGS) -std=gnu++17 -c -o $@ $<
+
+$(OUT)/webui/%.o: $(ROOT)/src/webui/%.c $(WEBUI_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -Wall -c -o $@ $<
+
+$(OUT)/webui/webui_sim.o: webui_sim.cpp $(WEBUI_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(WEBUI_FLAGS) -std=gnu++17 -c -o $@ $<
 
 clean:
 	rm -rf $(OUT)

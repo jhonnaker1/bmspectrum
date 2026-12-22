@@ -81,7 +81,8 @@ in for the SD card, with its log (`log.txt`) and screenshots (`.ppm`).
 tools/hostsim/live.sh
 ```
 
-then open <http://127.0.0.1:8064/> in a browser. The Spectrum's screen, sound,
+then open <http://127.0.0.1:8064/> in a browser; the web UI, as on the Pi, is
+at <http://127.0.0.1:8065/>. The Spectrum's screen, sound,
 keyboard and gamepads are in the page, and F12 opens BMSpectrum's menu as on
 the Pi. The page is served to this computer only. The simulator's SD card is
 `tools/hostsim/out/live`: copy tapes, snapshots and disks there. Running the

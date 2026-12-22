@@ -4,7 +4,8 @@
 #
 #   tools/hostsim/live.sh [ROM_DIRECTORY] [PORT]
 #
-# then open http://127.0.0.1:PORT/ (default port 8064). ROM_DIRECTORY holds
+# then open http://127.0.0.1:PORT/ (default port 8064); the web UI, as on the
+# Pi, is at the next port (8065). ROM_DIRECTORY holds
 # the Spectrum's ROMs; without it, the ones BMSpectrum ships (sdcard/roms)
 # are used. The simulator's SD card is tools/hostsim/out/live: put tapes,
 # snapshots and disks there (run_tests.sh empties tools/hostsim/out).
@@ -27,7 +28,7 @@ ln -s "$ROMS" "$CARD/roms"
 
 cd "$CARD" || exit 1
 while true; do
-    BMSPECTRUM_LIVE=$PORT BMSPECTRUM_CMDLINE="root=$CARD ${BMSPECTRUM_CMDLINE:-}" \
+    BMSPECTRUM_LIVE=$PORT BMSPECTRUM_WEB=$((PORT + 1)) BMSPECTRUM_CMDLINE="root=$CARD ${BMSPECTRUM_CMDLINE:-}" \
         "$HERE/build/bmspectrum_sim" < /dev/null
     status=$?
     [ $status -ne 0 ] && exit $status
