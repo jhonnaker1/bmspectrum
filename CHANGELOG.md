@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 – 2026-12-23
 
 - Hard disk images are read and written in bigger pieces, so the Spectrum
   waits less for the SD card: what it writes in a second goes to the card

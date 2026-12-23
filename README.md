@@ -14,7 +14,7 @@ projects. It wouldn't be possible without them, or without Fuse by Philip
 Kendall and others; see the [third-party](docs/THIRD_PARTY.md)
 acknowledgements.
 
-> **Status:** version 0.1.0, the first release. The kernels build for every
+> **Status:** version 0.1.1. The kernels build for every
 > board, and the Pi 4's has loaded a tape in the QEMU emulator, but
 > BMSpectrum has not been run on a real Raspberry Pi yet.
 
