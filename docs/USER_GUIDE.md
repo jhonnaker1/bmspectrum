@@ -208,8 +208,8 @@ While a Didaktik 80 formats a disk, `Can't save` may show for a moment: the
 disk is not complete yet. `Saved` follows once it is.
 
 Microdrive cartridges are saved in the same way, `.bak` and all. A hard disk
-image is written to where it is, with no `.bak`: copy it first if you may want
-it back.
+image is written to where it is, about a second after the Spectrum writes to it,
+with no `.bak`: copy it first if you may want it back.
 
 ## Peripherals
 

@@ -40,6 +40,7 @@
 #include "../host.h"
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
+#include "diskio.h"
 #include "fusecfg.h"
 #include "osd.h"
 
@@ -69,7 +70,7 @@ static void say(const char *what, const char *path)
 
 unsigned char *bmspectrum_read_file(const char *path, size_t *length)
 {
-	FILE *f = fopen(path, "rb");
+	FILE *f = diskio_fopen(path, "rb");
 	unsigned char *data = NULL;
 	long size;
 	if (f == NULL)

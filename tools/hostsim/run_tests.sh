@@ -613,6 +613,17 @@ import sys
 d = open(sys.argv[1], 'rb').read()[128 + 512:][:512]
 sys.exit(0 if bytes(range(256)) in (d[:256], d[0::2]) else 1)
 END
+if grep -q "keeps its own file functions" "$OUT/hdf/log.txt"; then
+    fail hdf "libspectrum didn't take diskio.c's file functions"
+else
+    pass "hdf: libspectrum uses diskio.c's file functions"
+fi
+mkdir -p "$OUT/diskio"
+if "$HERE/build/diskio_test" "$OUT/diskio" > "$OUT/diskio/log.txt" 2>&1; then
+    pass "diskio: hard disk images read and written in big pieces hold what they should"
+else
+    fail diskio "$(grep -v '^BMSpectrum' "$OUT/diskio/log.txt" | head -3 | tr '\n' '|')"
+fi
 run hdfnone "machine=48" "200 run disk.hdf\n300 quit\n"
 check_log hdfnone "can't open disk.hdf: Choose a Hard Disk interface" "a hard disk image without an interface says so"
 # The interfaces with ROMs that come with BMSpectrum, and one without.

@@ -24,13 +24,14 @@
 #include "../../third_party/libspectrum/zip.h"
 
 #include "bmspectrum.h"
+#include "diskio.h"
 
 /* The largest archive, and file in it, BMSpectrum unpacks. */
 #define MAX_ZIP_SIZE (16 * 1024 * 1024)
 
 static unsigned char *read_whole_file(const char *path, size_t *length)
 {
-	FILE *f = fopen(path, "rb");
+	FILE *f = diskio_fopen(path, "rb");
 	unsigned char *buffer = NULL;
 	long size;
 	if (f == NULL)

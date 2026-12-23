@@ -36,6 +36,7 @@
 
 #include "../host.h"
 #include "bmspectrum.h"
+#include "diskio.h"
 #include "osd.h"
 #include "peripherals.h"
 
@@ -208,11 +209,14 @@ static int hard_disk_dirty(void)
 static void save_hard_disk(void)
 {
 	static int told;
-	if (!hard_disk_dirty())
+	int saved;
+	if (!hard_disk_dirty() && !diskio_waiting())
 		return;
 	fuse_host_commit_mass_storage(bmspectrum_hard_disk_type(), LIBSPECTRUM_IDE_MASTER);
-	/* Sectors that couldn't be written are still waiting. */
-	if (!hard_disk_dirty())
+	/* The sectors are now in diskio.c. Those that couldn't be written are
+	   still waiting, here or there. */
+	saved = diskio_flush();
+	if (saved && !hard_disk_dirty())
 		told = FALSE;
 	else if (!told) {
 		told = TRUE;
@@ -274,6 +278,7 @@ void bmspectrum_drives_tick(void)
 		if (look_at(n) && !motor_on && host_time() - motor_stopped >= SAVE_DELAY)
 			save_microdrive(n);
 	save_hard_disk();
+	diskio_tick();
 }
 
 void bmspectrum_save_drives(void)

@@ -14,7 +14,7 @@ OUT := build
 FUSE_GEN := $(OUT)/fuse-gen
 include $(ROOT)/src/port/fuse.mk
 
-all: $(OUT)/bmspectrum_sim
+all: $(OUT)/bmspectrum_sim $(OUT)/diskio_test
 
 CC ?= cc
 CXX ?= c++
@@ -35,7 +35,7 @@ FUSE_OBJS := $(addprefix $(OUT)/fuse/,$(FUSE_SRCS:.c=.o)) \
              $(addprefix $(OUT)/fuse-gen/obj/,$(FUSE_GEN_SRCS:.c=.o))
 PORT_OBJS := $(addprefix $(OUT)/port/,platform.o bmspectrum_ui.o fusecfg.o keymap.o \
              joystick.o menu.o osd.o unzip.o disks.o tapes.o snapshots.o hdmimode.o \
-             peripherals.o drives.o noscaler.o screen_capture.o screen_capture_name.o \
+             peripherals.o drives.o diskio.o noscaler.o screen_capture.o screen_capture_name.o \
              web_requests.o menu_profiles.o profile_summary.o)
 CORE_OBJS := $(addprefix $(OUT)/bmspectrum/,settings.o profiles/profile_boot.o profiles/profile_kv.o \
              profiles/profile_store.o sdcard/sd_fs_file.o) $(OUT)/sd_fs_posix.o
@@ -74,7 +74,7 @@ $(OUT)/port/screen_capture.o: CFLAGS += -I $(ZLIB)
 $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/bmspectrum.h $(ROOT)/src/port/bmspectrum_ui.h \
                  $(ROOT)/src/port/fusecfg.h $(ROOT)/src/port/peripherals.h $(ROOT)/src/port/osd.h \
                  $(ROOT)/src/port/web_requests.h $(ROOT)/src/port/profile_summary.h $(ROOT)/src/host.h \
-                 $(CORE_HEADERS) $(GEN_STAMP)
+                 $(ROOT)/src/port/diskio.h $(CORE_HEADERS) $(GEN_STAMP)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(FUSE_INCLUDES) -I $(BMSPECTRUM_PORT) \
 	      -c -o $@ $<
@@ -91,6 +91,12 @@ $(OUT)/sd_fs_posix.o: $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_f
 $(OUT)/host_sim.o: host_sim.c live.h webui_sim.h $(ROOT)/src/settings.h $(ROOT)/src/host.h $(ROOT)/src/port/web_requests.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
+
+# src/port/diskio.c by itself, with libspectrum.
+DISKIO_TEST := diskio_test.c $(ROOT)/src/port/diskio.c $(ROOT)/src/port/diskio.h $(ROOT)/src/host.h
+$(OUT)/diskio_test: $(DISKIO_TEST) $(LIBSPECTRUM_OBJS) $(ZLIB_OBJS)
+	$(CC) $(CFLAGS) -Wall -Wextra -fsanitize=address,undefined $(LIBSPECTRUM_INCLUDES) \
+	      -o $@ $< $(LIBSPECTRUM_OBJS) $(ZLIB_OBJS) -lm
 
 $(OUT)/live.o: live.c live.h
 	@mkdir -p $(dir $@)

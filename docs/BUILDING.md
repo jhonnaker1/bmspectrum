@@ -71,7 +71,7 @@ rebooted from there, without touching the SD card.
 1. `./clean_all.sh` cleans everything, including the third party builds,
    and resets Circle to its pinned revision.
 2. `./make_all.sh [pi0|pi2|pi3|pi4|pi5] [--skip-patches]` applies `src/patches/` to
-   Circle, builds circle-stdlib (Circle and newlib) and the Circle addons
+   Circle and circle-newlib, builds circle-stdlib (Circle and newlib) and the Circle addons
    for one board (pi3 if none is given), then the kernel: `kernel8-32.img`
    for pi3, `kernel7.img` for pi2, `kernel.img` for pi0 (Circle's Raspberry
    Pi 1), `kernel8-rpi4.img` (64-bit) for pi4,
@@ -162,7 +162,7 @@ with `tools/gen_webui_assets.py` whenever an asset changes.
 | `src/host.h`                 | Interface between kernel and emulator       |
 | `src/port/`                  | The emulator port: see [UPDATING.md](UPDATING.md) for each file |
 | `tools/gen_fuse.sh`          | Makes Fuse's and libspectrum's generated sources |
-| `src/patches/`               | Changes applied to Circle by `make_all.sh`  |
+| `src/patches/`               | Changes applied to Circle and newlib by `make_all.sh` |
 | `sdcard/`                    | Files for the SD card                       |
 | `third_party/fuse`, `libspectrum`, `zlib` | Fuse, its file format library, and zlib (submodules) |
 | `third_party/circle-stdlib`  | Circle and newlib (submodule)               |

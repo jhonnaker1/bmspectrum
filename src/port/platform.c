@@ -50,6 +50,7 @@
 #include "../host.h"
 #include "bmspectrum.h"
 #include "bmspectrum_ui.h"
+#include "diskio.h"
 #include "peripherals.h"
 #include "web_requests.h"
 #include "fusecfg.h"
@@ -1086,6 +1087,8 @@ static int start_fuse(const char *machine)
 	fuse_init_result result;
 	if (config == NULL)
 		return FALSE;
+	if (!diskio_install())
+		say("BMSpectrum: libspectrum keeps its own file functions");
 	fuse_host_config_set_machine(config, machine);
 	fuse_host_config_set_sound(config, 1);
 	fuse_host_config_set_auto_load(config, 1);

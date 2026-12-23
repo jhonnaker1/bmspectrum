@@ -22,6 +22,7 @@
 
 #include "../host.h"
 #include "bmspectrum.h"
+#include "diskio.h"
 #include "osd.h"
 
 #define PATH_SIZE 600
@@ -108,7 +109,7 @@ static int reads_back(const char *path)
 	uint8_t *memory = malloc(0x4000);
 	long size = 0;
 	int ok = FALSE, i;
-	FILE *f = fopen(path, "rb");
+	FILE *f = diskio_fopen(path, "rb");
 	if (f != NULL) {
 		if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) > 0
 		    && fseek(f, 0, SEEK_SET) == 0 && (data = malloc((size_t) size)) != NULL)

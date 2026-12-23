@@ -49,7 +49,7 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/settings.o \
        src/port/platform.o src/port/bmspectrum_ui.o src/port/fusecfg.o \
        src/port/keymap.o src/port/joystick.o src/port/menu.o src/port/osd.o \
        src/port/unzip.o src/port/disks.o src/port/tapes.o src/port/snapshots.o src/port/hdmimode.o \
-       src/port/peripherals.o src/port/drives.o src/port/screen_capture.o \
+       src/port/peripherals.o src/port/drives.o src/port/diskio.o src/port/screen_capture.o \
        src/port/screen_capture_name.o src/port/web_requests.o src/port/noscaler.o src/port/compat.o src/port/posix_extra.o src/port/fswrap.o \
        src/network.o src/network_time_sync.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \

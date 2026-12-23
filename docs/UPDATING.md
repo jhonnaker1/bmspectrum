@@ -23,6 +23,7 @@ them:
 | `src/port/tapes.c` | Keeping what the ROM's SAVE writes to tape, and recording what other programs do |
 | `src/port/peripherals.c` | The *Peripherals* menu's interfaces, mouse and printer. It uses Fuse's `periph.h`, `settings.h` and `machine.h` |
 | `src/port/drives.c` | Saving microdrives and hard disks. It uses the headers in Fuse's `peripherals/ide` |
+| `src/port/diskio.c` | The file functions libspectrum and Fuse use (`libspectrum_fs_install()`): big buffers, and hard disk images read and written in big pieces |
 | `src/port/snapshots.c` | Save Snapshot |
 | `src/port/screen_capture.c`, `screen_capture_name.c` | PNG screen captures, on zlib |
 | `src/port/web_requests.c` | What the web UI asks for, done between frames: inserting, ejecting, screen captures |
@@ -85,7 +86,7 @@ the tests, and change the version in `sdcard/licenses/zlib.txt` and
 
 circle-stdlib is a submodule in `third_party/circle-stdlib`, pinned to v21,
 the revision BMC64 uses. `make_all.sh` applies the patches in `src/patches/` to
-Circle before building; [src/patches/README.md](../src/patches/README.md) says
+Circle and circle-newlib before building; [src/patches/README.md](../src/patches/README.md) says
 what each is for.
 
 To update, move the submodule to a new circle-stdlib release, run

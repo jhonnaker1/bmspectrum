@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Hard disk images are read and written in bigger pieces, so the Spectrum
+  waits less for the SD card: what it writes in a second goes to the card
+  together and in order, not a sector at a time, and reads fetch 4 to 32 KB
+  ahead. The log says every 30 seconds how long it waited
+- Moving about in big hard disk images is faster (FatFs's fast seek, from
+  BMNeXT)
+- Disks, tapes, snapshots and archives are read 32 KB at a time, not 512 bytes
+
 ## 0.1.0 – 2026-12-22
 
 - First version: BMSpectrum, made from BMCoco 0.5.15, with the XRoar
